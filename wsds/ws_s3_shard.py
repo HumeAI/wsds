@@ -46,8 +46,7 @@ def create_s3_client(link=None):
     and its context manager (for cleanup). The client should be shared across
     all S3FileReader instances.
 
-    signature_version is pinned to SigV4: for non-AWS endpoints botocore may
-    otherwise presign SigV2-style URLs, which e.g. Backblaze B2 rejects.
+    signature_version is pinned to SigV4, which e.g. Backblaze B2 requires.
     """
     from aiobotocore.session import AioSession
     from botocore.config import Config
@@ -165,7 +164,7 @@ class WSS3Shard(WSShardInterface):
     """
 
     def __init__(self, dataset: "WSDataset", bucket: str, key: str, shard_ref: Optional[Tuple[str, str]]=None,
-                 s3_client=None, presigned: Optional[bool]=None, cache: Optional[dict]=None):
+                 s3_client=None, cache: Optional[dict]=None):
         self.dataset = dataset
         self.shard_ref = shard_ref
         self.bucket = bucket
@@ -193,7 +192,7 @@ class WSS3Shard(WSShardInterface):
                 logdir = self._cache.get("logdir")
 
                 def mirror_reader():
-                    return CachedS3FileReader(s3_client, bucket, key, root, logdir=logdir, name=name, presigned=presigned)
+                    return CachedS3FileReader(s3_client, bucket, key, root, logdir=logdir, name=name)
 
                 # With $WSDS_SHARDCACHE set, the cluster's node-local copies of the mirror are
                 # asked first and this reader only sees what they cannot serve (wsds.shardcache).
@@ -203,7 +202,7 @@ class WSS3Shard(WSShardInterface):
                 # where a lazy handle cannot be resolved (see _LazyS3Client): resolve it now.
                 if isinstance(s3_client, _LazyS3Client):
                     s3_client = s3_client._materialise()
-                self._reader = S3FileReader(s3_client, bucket, key, presigned=presigned)
+                self._reader = S3FileReader(s3_client, bucket, key)
             try:
                 self._feather = FeatherFile(self._reader)
             except s3_client.exceptions.ClientError as err:
@@ -309,7 +308,7 @@ class WSS3Shard(WSShardInterface):
         key = build_link_key(link.get("prefix", ""), partition, link.get("subdir", ""), shard)
         s3_client = _LazyS3Client(link)   # a local or fully mirrored shard never builds a client
         return cls(dataset, link["bucket"], key, shard_ref=shard_ref, s3_client=s3_client,
-                   presigned=link.get("presigned"), cache=cls._resolve_cache(link, dataset))
+                   cache=cls._resolve_cache(link, dataset))
 
     @classmethod
     def _discover_columns_from_s3(cls, link):

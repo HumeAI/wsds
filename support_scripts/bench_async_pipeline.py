@@ -6,11 +6,7 @@ improvements introduced by the async-pupyarrow branch:
 
   1. Async coalesced column reads (FeatherFile.__getitem__ plan mode) vs the
      old sequential per-batch path — ~10x wall time (concurrent range GETs).
-  2. The presigned-aiohttp S3 data path (default) vs botocore get_object —
-     botocore burns ~1.5-3ms CPU per request serialized on the IO loop
-     thread, capping the process at a few hundred req/s; presigning cuts
-     that ~4x, so the gap widens with concurrency.
-  3. LazyBuffer BlockCache + async_prepopulate — parallel prefetch of seek
+  2. LazyBuffer BlockCache + async_prepopulate — parallel prefetch of seek
      ranges inside an audio blob, then seeks are served from memory with
      zero further S3 requests.
 
@@ -19,7 +15,6 @@ Run on a host with /mnt/weka mounted (e.g. iren-login-02).
 """
 
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import wsds
 from wsds.pupyarrow.file_reader import S3FileReader, _get_io_loop
@@ -40,9 +35,9 @@ COLUMNS = [n for n in shard._feather.schema.names if n != "audio"]  # "audio" = 
 print("bench columns:", COLUMNS)
 
 
-def fresh_feather(presigned: bool = True) -> FeatherFile:
+def fresh_feather() -> FeatherFile:
     """New reader + FeatherFile so IO stats start from zero (footer included)."""
-    return FeatherFile(S3FileReader(client, shard.bucket, shard.key, presigned=presigned))
+    return FeatherFile(S3FileReader(client, shard.bucket, shard.key))
 
 
 def bench(label, fn, reader=None):
@@ -86,40 +81,7 @@ for c in COLUMNS:
 print("results identical ✓")
 
 
-# %% 2. S3 data path at scale: N concurrent collections, botocore vs presigned
-# Simulates multi-shard collection (same shard N times — every request is a
-# real range GET, nothing is cached between readers). Threads block on the
-# shared IO loop, so all ~N×107 requests compete for one thread's CPU:
-# exactly where botocore's per-request overhead becomes the bottleneck.
-# Expect similar io totals but ~3-5x lower wall time for presigned.
-N_CONCURRENT = 20
-
-
-def concurrent_collect(presigned: bool):
-    with ThreadPoolExecutor(N_CONCURRENT) as pool:
-        files = list(pool.map(lambda _: fresh_feather(presigned), range(N_CONCURRENT)))
-        setup_reqs = sum(f._reader.io_count for f in files)
-        t0, c0 = time.monotonic(), time.process_time()
-        results = list(pool.map(lambda f: f[COLUMNS], files))
-        dt, dc = time.monotonic() - t0, time.process_time() - c0
-    reqs = sum(f._reader.io_count for f in files) - setup_reqs
-    label = "presigned aiohttp" if presigned else "botocore get_object"
-    print(
-        f"{label:<20} x{N_CONCURRENT}: wall={dt * 1000:6.0f}ms  cpu={dc * 1000:6.0f}ms  "
-        f"{reqs / dt:6.0f} req/s  {dc / max(reqs, 1) * 1000:5.2f}ms cpu/req  ({reqs} requests)"
-    )
-    return results
-
-
-res_boto = concurrent_collect(presigned=False)
-res_pre = concurrent_collect(presigned=True)
-
-key0 = COLUMNS[0]
-assert all(list(r[key0]) == list(new_result[key0]) for r in res_boto + res_pre)
-print(f"all {2 * N_CONCURRENT} collections identical ✓")
-
-
-# %% 3. BlockCache: audio seek reads served from prefetched ranges
+# %% 2. BlockCache: audio seek reads served from prefetched ranges
 # ffmpeg-style access inside one audio blob: header probe + scattered 32kB
 # reads. Uncached, each miss is a fresh S3 round trip. With enable_cache()
 # + async_prepopulate(), all ranges arrive in ~1 parallel round trip and

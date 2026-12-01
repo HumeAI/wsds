@@ -4,7 +4,6 @@ import asyncio
 import contextvars
 import inspect
 import os
-import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -13,21 +12,7 @@ from pathlib import Path
 BLOCK_SIZE = 8192  # 8kB minimum sync read size
 MIN_ASYNC_READ = 4096  # 4kB minimum async read size
 ASYNC_CACHE_MAX_BYTES = int(os.environ.get("WSDS_ASYNC_CACHE_MAX_BYTES", 8 * 1024 * 1024))
-# Additional attempts after the initial presigned range request. Set to zero
-# when tail latency matters more than recovering transient S3 failures.
-S3_PRESIGNED_RETRIES = max(0, int(os.environ.get("WSDS_S3_PRESIGNED_RETRIES", 3)))
-# aiohttp otherwise defaults to a 300-second total request timeout, which is
-# also the DataLoader timeout used by AED.  One stuck S3 range request can
-# then make a healthy worker appear dead.  Keep each attempt bounded so the
-# retry policy can recover within the caller's deadline.
-S3_PRESIGNED_TIMEOUT_SECONDS = float(os.environ.get("WSDS_S3_PRESIGNED_TIMEOUT_SECONDS", 30))
-S3_PRESIGNED_CONNECT_TIMEOUT_SECONDS = float(
-    os.environ.get("WSDS_S3_PRESIGNED_CONNECT_TIMEOUT_SECONDS", 10)
-)
 VERBOSE = False
-
-PRESIGN_EXPIRES = 3600  # presigned URL lifetime (seconds)
-_PRESIGN_REFRESH = 0.8  # re-presign after this fraction of the lifetime
 
 
 @dataclass
@@ -262,47 +247,6 @@ class LocalFileReader(FileReader):
             self._fd = None
 
 
-# Shared aiohttp sessions for presigned reads, one per event loop (a session
-# is bound to the loop it was created on). Sized for multi-shard fan-out.
-_http_sessions: dict[int, tuple[asyncio.AbstractEventLoop, object]] = {}
-
-
-def _close_http_sessions():
-    """Close shared sessions at interpreter exit (each on its own loop)."""
-    for loop, session in _http_sessions.values():
-        if not session.closed and loop.is_running():
-            try:
-                asyncio.run_coroutine_threadsafe(session.close(), loop).result(timeout=5)
-            except Exception:
-                pass
-    _http_sessions.clear()
-
-
-async def _get_http_session():
-    import atexit
-
-    import aiohttp
-
-    loop = asyncio.get_running_loop()
-    entry = _http_sessions.get(id(loop))
-    if entry is None or entry[1].closed:
-        if not _http_sessions:
-            atexit.register(_close_http_sessions)
-        session = aiohttp.ClientSession(
-            connector=aiohttp.TCPConnector(limit=512),
-            timeout=aiohttp.ClientTimeout(
-                total=S3_PRESIGNED_TIMEOUT_SECONDS,
-                connect=S3_PRESIGNED_CONNECT_TIMEOUT_SECONDS,
-            ),
-        )
-        _http_sessions[id(loop)] = (loop, session)
-        return session
-    return entry[1]
-
-
-_presign_fallback_warned = False
-
-
 class S3FileReader(FileReader):
     """FileReader backed by S3 range requests.
 
@@ -311,106 +255,18 @@ class S3FileReader(FileReader):
 
     Takes a pre-created aiobotocore S3 client (not a session) so that
     SSL context and connection pool setup is amortized across readers.
-
-    Data reads default to a presigned URL + plain aiohttp range GETs, which
-    bypasses botocore's per-request CPU overhead (~3-5x request throughput at
-    high concurrency). The botocore client is kept for presigning and as an
-    automatic fallback when presigned requests fail with auth errors.
-    ``presigned=False`` or WSDS_S3_PRESIGNED=0 (global kill switch) forces
-    all reads through botocore.
     """
 
-    def __init__(self, client, bucket: str, key: str, presigned: bool | None = None):
+    def __init__(self, client, bucket: str, key: str):
         super().__init__()
         self._async_first = True
         self._client = client  # aiobotocore S3 client (already entered)
         self._bucket = bucket
         self._key = key
-        # Burn-in switch — remove once proven in production; the 401/403
-        # auto-fallback in _presigned_read stays regardless.
-        if os.environ.get("WSDS_S3_PRESIGNED", "").lower() in ("0", "false", "no"):
-            self._presigned = False
-        else:
-            self._presigned = True if presigned is None else bool(presigned)
-        self._url: str | None = None
-        self._url_deadline = 0.0
 
-    async def _presign(self) -> None:
-        """Sign a GET URL for the object. Range headers are not part of the
-        SigV4 signature, so one URL serves reads at any offset."""
-        res = self._client.generate_presigned_url(
-            "get_object", Params={"Bucket": self._bucket, "Key": self._key}, ExpiresIn=PRESIGN_EXPIRES
-        )
-        self._url = await res if inspect.isawaitable(res) else res
-        self._url_deadline = time.monotonic() + PRESIGN_EXPIRES * _PRESIGN_REFRESH
-
-    async def _presigned_read(self, offset: int, length: int) -> bytes | None:
-        """Range GET via the presigned URL, with transient-error retries.
-
-        Returns None after a persistent auth failure, latching presigned mode
-        off so the caller falls back to botocore requests."""
-        import aiohttp
-
-        session = await _get_http_session()
-        headers = {"Range": f"bytes={offset}-{offset + length - 1}"}
-        auth_retried = False
-        for attempt in range(S3_PRESIGNED_RETRIES + 1):
-            if self._url is None or time.monotonic() > self._url_deadline:
-                await self._presign()
-            try:
-                async with session.get(self._url, headers=headers) as r:
-                    if r.status in (401, 403):
-                        if auth_retried:
-                            break  # fresh URL also rejected — latch off below
-                        auth_retried = True
-                        self._url = None  # force re-presign (e.g. expired)
-                        continue
-                    r.raise_for_status()
-                    return await r.read()
-            except aiohttp.ClientResponseError as e:
-                if e.status < 500 or attempt == S3_PRESIGNED_RETRIES:
-                    raise
-            except (aiohttp.ClientError, asyncio.TimeoutError):
-                if attempt == S3_PRESIGNED_RETRIES:
-                    raise
-            await asyncio.sleep(0.1 * 2**attempt)
-
-        global _presign_fallback_warned
-        if not _presign_fallback_warned:
-            _presign_fallback_warned = True
-            print(
-                f"[wsds] presigned S3 reads rejected with auth errors (s3://{self._bucket}/{self._key}); "
-                "falling back to botocore requests. Set WSDS_S3_PRESIGNED=0 to disable presigned reads.",
-                file=sys.stderr,
-            )
-        self._presigned = False
-        return None
-
-    async def _botocore_read(self, offset: int, length: int) -> bytes:
-        resp = await self._client.get_object(
-            Bucket=self._bucket, Key=self._key, Range=f"bytes={offset}-{offset + length - 1}"
-        )
-        async with resp["Body"] as stream:
-            return await stream.read()
-
-    async def _async_read_impl(self, offset: int, length: int) -> bytes:
+    async def _get(self, range_header: str) -> bytes:
         t0 = time.monotonic()
-        data = None
-        if self._presigned:
-            data = await self._presigned_read(offset, length)
-        if data is None:
-            data = await self._botocore_read(offset, length)
-        dt = time.monotonic() - t0
-        self.io_time += dt
-        self.io_count += 1
-        self.io_bytes += len(data)
-        if self._verbose:
-            print(f"[S3] async_read offset={offset} req={length} got={len(data)} {dt * 1000:.1f}ms")
-        return data
-
-    async def _async_read_end(self, n: int) -> bytes:
-        t0 = time.monotonic()
-        resp = await self._client.get_object(Bucket=self._bucket, Key=self._key, Range=f"bytes=-{n}")
+        resp = await self._client.get_object(Bucket=self._bucket, Key=self._key, Range=range_header)
         async with resp["Body"] as stream:
             data = await stream.read()
         dt = time.monotonic() - t0
@@ -418,8 +274,14 @@ class S3FileReader(FileReader):
         self.io_count += 1
         self.io_bytes += len(data)
         if self._verbose:
-            print(f"[S3] async_read_end req={n} got={len(data)} {dt * 1000:.1f}ms")
+            print(f"[S3] {range_header} got={len(data)} {dt * 1000:.1f}ms")
         return data
+
+    async def _async_read_impl(self, offset: int, length: int) -> bytes:
+        return await self._get(f"bytes={offset}-{offset + length - 1}")
+
+    async def _async_read_end(self, n: int) -> bytes:
+        return await self._get(f"bytes=-{n}")
 
     def _raw_read(self, offset: int, length: int) -> bytes:
         return _get_io_loop().run(self._async_read_impl(offset, length))
@@ -604,12 +466,12 @@ class CachedS3FileReader(CachedFileReader):
     mirror sits next to the partition's other column shards (and next to a full local copy)."""
 
     def __init__(self, client, bucket: str, key: str, cache_root: str, logdir: str | None = None,
-                 flat: bool = True, *, name: str | None = None, presigned: bool | None = None):
+                 flat: bool = True, *, name: str | None = None):
         self._client = client
         self._bucket = bucket
         self._key = key
         super().__init__(
-            lambda: S3FileReader(self.client, bucket, key, presigned=presigned),
+            lambda: S3FileReader(self.client, bucket, key),
             self._head_size,
             cache_root,
             name if name is not None else mirror_name(bucket, key, flat),
