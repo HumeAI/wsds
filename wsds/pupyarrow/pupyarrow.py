@@ -409,6 +409,22 @@ class BlockCache:
                 return data[offset - start : offset - start + length]
         return None
 
+    def get_prefix(self, offset: int, length: int) -> bytes | None:
+        """Return the cached part of ``[offset, offset+length)`` that starts at ``offset``
+        (possibly shorter than ``length``), or None when ``offset`` itself is not cached.
+
+        >>> cache = BlockCache()
+        >>> cache.put(100, b'hello')
+        >>> cache.get_prefix(102, 10)
+        b'llo'
+        >>> cache.get_prefix(105, 10) is None
+        True
+        """
+        for start, rend, data in self._ranges:
+            if start <= offset < rend:
+                return data[offset - start : offset - start + length]
+        return None
+
     def put(self, offset: int, data: bytes) -> None:
         """Insert a range, merging with any overlapping/adjacent intervals."""
         if not data:
@@ -463,7 +479,7 @@ class LazyBuffer:
     is decompressed once and the slice is pre-populated.
 
     For audio seeking, call ``enable_cache()`` to activate a block cache with
-    readahead.  Then ``prepopulate(ranges)`` pre-fetches byte ranges in
+    readahead.  Then ``prefetch(ranges)`` pre-fetches byte ranges in
     parallel.  ffmpeg/humecodec reads hit the cache and only fetch from S3 on
     miss.
     """
@@ -478,27 +494,44 @@ class LazyBuffer:
         self._compression = compression
         self._pos = 0
         self._cache: BlockCache | None = None
+        self.cache_misses = 0  # reads the in-memory cache could not serve (see prefetch)
 
     def enable_cache(self, readahead: int = 256 * 1024) -> "LazyBuffer":
-        """Activate block cache with readahead for seeking workloads."""
-        self._cache = BlockCache()
+        """Keep every range read from now on in memory, and fetch `readahead` bytes on a miss."""
+        if self._cache is None:
+            self._cache = BlockCache()
         self.READAHEAD = readahead
         return self
 
-    def prepopulate(self, ranges: list[tuple[int, int]]) -> None:
-        """Pre-fetch byte ranges (relative to buffer start) into the cache.
+    def prefetch(self, ranges: list[tuple[int, int]], readahead: int = 1024 * 1024) -> int:
+        """Fetch byte ranges ``(start, end)``, relative to the buffer start, into memory in one
+        round of concurrent requests (FileReader.read_many), so the reads that follow touch no
+        backend. Ranges already held are skipped. Returns the number of bytes fetched.
 
-        Each range is ``(offset, length)``.  Ranges are fetched via the
-        underlying reader (which may coalesce nearby reads).
-        """
-        if self._cache is None:
-            self.enable_cache()
-        for rel_offset, length in ranges:
-            length = min(length, self._length - rel_offset)
-            if length <= 0:
-                continue
-            data = self._reader.read(self._offset + rel_offset, length)
-            self._cache.put(rel_offset, data)
+        After a prefetch, read(n) returns what is in memory at the current position even when
+        that is fewer than n bytes (a short read, which stream consumers such as a media demuxer
+        handle), and a read outside the fetched ranges fetches `readahead` bytes and counts in
+        `cache_misses`. A buffer that is compressed or already fully in memory is left alone."""
+        if self._data is not None or self._compression is not None:
+            return 0
+        self.enable_cache(readahead)
+        todo = []
+        for start, end in ranges:
+            start, end = max(0, int(start)), min(self._length, int(end))
+            if end > start and self._cache.get(start, end - start) is None:
+                todo.append((start, end))
+        fetched = 0
+        for (start, _), data in zip(todo, self._reader.read_many([(self._offset + a, b - a) for a, b in todo])):
+            self._cache.put(start, data)
+            fetched += len(data)
+        return fetched
+
+    def detach(self) -> "LazyBuffer":
+        """The same bytes through an independent reader (FileReader.clone): usable after the
+        shard this buffer came from is closed, and from another thread."""
+        other = LazyBuffer(self._reader.clone(), self._offset, self._length, self._compression)
+        other._data = self._data
+        return other
 
     @property
     def offset(self) -> int:
@@ -528,7 +561,17 @@ class LazyBuffer:
             size = min(size, remaining)
         if size <= 0:
             return b""
-        data = self.read_range(self._pos, self._pos + size)
+        if self._cache is not None and self._data is None and self._compression is None:
+            # short reads: serve what is in memory at this position; on a miss fetch one
+            # readahead window instead of everything the caller's buffer could hold
+            data = self._cache.get_prefix(self._pos, size)
+            if data is None:
+                self.cache_misses += 1
+                n = min(remaining, max(self.READAHEAD, 1))
+                self._cache.put(self._pos, self._reader.read(self._offset + self._pos, n))
+                data = self._cache.get_prefix(self._pos, size)
+        else:
+            data = self.read_range(self._pos, self._pos + size)
         self._pos += len(data)
         return data
 
@@ -570,6 +613,7 @@ class LazyBuffer:
             if cached is not None:
                 return cached
             # Cache miss — fetch with readahead
+            self.cache_misses += 1
             fetch_len = max(length, self.READAHEAD)
             fetch_len = min(fetch_len, self._length - start)
             data = self._reader.read(self._offset + start, fetch_len)
@@ -611,23 +655,6 @@ class LazyBuffer:
         """Async version of as_numpy."""
         data = await self.async_read_all()
         return np.frombuffer(data, dtype=dtype)
-
-    async def async_prepopulate(self, ranges: list[tuple[int, int]]) -> None:
-        """Async pre-fetch of byte ranges into the cache."""
-        if self._cache is None:
-            self.enable_cache()
-        coros = []
-        for rel_offset, length in ranges:
-            length = min(length, self._length - rel_offset)
-            if length <= 0:
-                continue
-            coros.append(self._async_fetch_range(rel_offset, length))
-        if coros:
-            await asyncio.gather(*coros)
-
-    async def _async_fetch_range(self, rel_offset: int, length: int) -> None:
-        data = await self._reader.async_read(self._offset + rel_offset, length)
-        self._cache.put(rel_offset, data)
 
     def seekable(self) -> bool:
         return True

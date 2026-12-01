@@ -6,7 +6,7 @@ improvements introduced by the async-pupyarrow branch:
 
   1. Async coalesced column reads (FeatherFile.__getitem__ plan mode) vs the
      old sequential per-batch path — ~10x wall time (concurrent range GETs).
-  2. LazyBuffer BlockCache + async_prepopulate — parallel prefetch of seek
+  2. LazyBuffer BlockCache + prefetch — parallel prefetch of seek
      ranges inside an audio blob, then seeks are served from memory with
      zero further S3 requests.
 
@@ -17,7 +17,7 @@ Run on a host with /mnt/weka mounted (e.g. iren-login-02).
 import time
 
 import wsds
-from wsds.pupyarrow.file_reader import S3FileReader, _get_io_loop
+from wsds.pupyarrow.file_reader import S3FileReader
 from wsds.pupyarrow.pupyarrow import FeatherFile
 
 DATASET = "/mnt/weka/data-wsds/data-en/indices/source"
@@ -84,7 +84,7 @@ print("results identical ✓")
 # %% 2. BlockCache: audio seek reads served from prefetched ranges
 # ffmpeg-style access inside one audio blob: header probe + scattered 32kB
 # reads. Uncached, each miss is a fresh S3 round trip. With enable_cache()
-# + async_prepopulate(), all ranges arrive in ~1 parallel round trip and
+# + prefetch(), all ranges arrive in ~1 parallel round trip and
 # the seeks themselves do zero IO.
 f_blob = fresh_feather()
 audio_col = f_blob.record_batch(0).column("audio")
@@ -108,11 +108,11 @@ plain = bench("seeks, no cache (sequential misses)", lambda: seek_reads(buf_plai
 r_cached = fresh_feather()
 buf = r_cached.record_batch(0).column("audio")[idx].enable_cache()
 bench(
-    "async_prepopulate (parallel prefetch)",
-    lambda: _get_io_loop().run(buf.async_prepopulate([(o, READ) for o in offsets])),
+    "prefetch (one round of concurrent requests)",
+    lambda: buf.prefetch([(o, o + READ) for o in offsets]),
     r_cached._reader,
 )
-cached = bench("seeks after prepopulate (memory only)", lambda: seek_reads(buf), r_cached._reader)
+cached = bench("seeks after prefetch (memory only)", lambda: seek_reads(buf), r_cached._reader)
 
 assert cached == plain
 print("seek data identical ✓")

@@ -139,6 +139,29 @@ class FileReader:
         start = len(self._tail_data) + offset
         return self._tail_data[start : start + length]
 
+    def read_many(self, ranges: list[tuple[int, int]]) -> list[bytes]:
+        """Read several (offset, length) ranges and return their bytes in the same order.
+
+        A reader that does its own asynchronous IO (S3, the block cache, the node cache) issues
+        the requests concurrently, so N disjoint ranges cost one round trip of wall time; a local
+        file reads them one after another. Nothing is kept in the read() caches. Call it from a
+        normal thread, not from a coroutine on the IO loop."""
+        ranges = [(int(o), int(n)) for o, n in ranges]
+        if not ranges:
+            return []
+        if type(self)._async_read_impl is FileReader._async_read_impl:
+            return [self._raw_read(o, n) for o, n in ranges]
+
+        async def _all():
+            return await asyncio.gather(*(self._async_read_impl(o, n) for o, n in ranges))
+
+        return list(_get_io_loop().run(_all()))
+
+    def clone(self) -> "FileReader":
+        """A new, independent reader of the same file: its own read caches and handles, so it
+        stays usable after this one is closed and can be used from another thread."""
+        raise NotImplementedError(f"{type(self).__name__} cannot be cloned")
+
     def _pad_length(self, offset: int, length: int, padded: int) -> int:
         """How far read() may extend a request of `length` bytes to fill its forward cache
         (`padded` = max(length, BLOCK_SIZE)). A backend where the padding could cost a network
@@ -233,6 +256,9 @@ class LocalFileReader(FileReader):
         self.path = str(path)
         self._fd = os.open(self.path, os.O_RDONLY)
 
+    def clone(self) -> "LocalFileReader":
+        return LocalFileReader(self.path)
+
     def _raw_read(self, offset: int, length: int) -> bytes:
         return os.pread(self._fd, length, offset)
 
@@ -320,6 +346,9 @@ class S3FileReader(FileReader):
         self._bucket = bucket
         self._key = key
 
+    def clone(self) -> "S3FileReader":
+        return S3FileReader(self._client, self._bucket, self._key)
+
     async def _get(self, range_header: str) -> bytes:
         """One range request, retried on dropped connections, 5xx replies and throttling. When the
         retries run out the object is marked unavailable (see check_broken) and the error is
@@ -401,6 +430,8 @@ class CachedFileReader(FileReader):
         self._inner = None
         self._size_fn_impl = size_fn
         self._name = name
+        self._cache_root = cache_root
+        self._logdir = logdir
         self.block_cache = get_block_cache(cache_root, logdir=logdir)
         self._size = None
         self._mirror = None  # this reader OWNS the mirror fd; it closes when the reader is dropped
@@ -412,6 +443,9 @@ class CachedFileReader(FileReader):
         if self._inner is None:
             self._inner = self._inner_factory()
         return self._inner
+
+    def clone(self) -> "CachedFileReader":
+        return CachedFileReader(self._inner_factory, self._size_fn_impl, self._cache_root, self._name, logdir=self._logdir)
 
     def _mirror_handle(self):
         """Open this reader's mirror once, on first use, and keep it for the reader's lifetime."""
@@ -569,6 +603,9 @@ class CachedS3FileReader(CachedFileReader):
             name if name is not None else mirror_name(bucket, key, flat),
             logdir=logdir,
         )
+
+    def clone(self) -> "CachedS3FileReader":
+        return CachedS3FileReader(self._client, self._bucket, self._key, self._cache_root, logdir=self._logdir, name=self._name)
 
     @property
     def client(self):

@@ -428,6 +428,9 @@ class MirrorFileReader(FileReader):
         self._fd = os.open(self.path, os.O_RDONLY)
         self.size, self.nblocks, self.bm_off = read_layout(self._fd)
 
+    def clone(self):
+        return MirrorFileReader(self.path)
+
     def present(self, offset, n):
         if n <= 0:
             return True

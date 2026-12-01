@@ -244,6 +244,9 @@ class ShardCacheReader(FileReader):
                 self._fallback = self._fallback_factory()
             return self._fallback
 
+    def clone(self) -> "ShardCacheReader":
+        return ShardCacheReader(self._ring, self._name, self._fallback_factory)
+
     def _from_nodes(self, range_header: str) -> bytes | None:
         data = fetch(self._ring, self._name, range_header)
         if data is None:

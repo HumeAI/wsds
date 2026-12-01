@@ -8,6 +8,9 @@ from .pupyarrow import pupyarrow
 
 
 
+_PLANNED_READ_SIZE = 128 * 1024  # decoder read size once an episode's byte ranges are prefetched
+
+
 @dataclass()
 class WSAudioEpisode:
     """A lazy seeking-capable audio reader for random-access to recordings stored in wsds shards.
@@ -104,6 +107,36 @@ class WSAudioEpisode:
         elif codec in ("vorbis", "opus") and not d._seek_unreliable:
             d.set_seed_index(index)                       # ogg: no container index, seeding replaces bisection
 
+    def prefetch(self, spans) -> int:
+        """Fetch, in one round of concurrent requests, the bytes that decoding the crops
+        `spans` (a list of (start, end) in seconds; end None = to the end) will read, as planned
+        by the seek index. Returns the number of bytes fetched; 0 when there is nothing to plan
+        with (no seek index, or one without the blob length) or nothing to fetch (the audio is
+        already in memory).
+
+        read_segment calls this for its own crop, so a remote crop costs one round trip plus
+        whatever the plan missed (`src.cache_misses` counts those). Call it yourself with all the
+        crops you are about to read from one episode to fetch them together."""
+        index = self._seek_index
+        if index is None or index.audio_length <= 0 or not isinstance(self.src, pupyarrow.LazyBuffer):
+            return 0
+        fetched = self.src.prefetch(index.plan_spans(spans))
+        if self.src._cache is not None and getattr(self.src, "_optimal_read_size", 0) > _PLANNED_READ_SIZE:
+            # A shard reader asks for large decoder reads (2 MB) to save round trips when bytes
+            # are fetched on demand. With a plan that works against us: after every seek the
+            # demuxer fills its whole buffer and runs far past the planned span. Use a small
+            # buffer, and reopen a decoder that was created with the large one.
+            self.src._optimal_read_size = _PLANNED_READ_SIZE
+            self._decoder = None
+        return fetched
+
+    def detach(self) -> "WSAudioEpisode":
+        """This episode on its own reader: it stays readable after the dataset closes the shard
+        it came from, and can be handed to another thread. The seek index comes along; the
+        decoder does not."""
+        src = self.src.detach() if isinstance(self.src, pupyarrow.LazyBuffer) else self.src
+        return WSAudioEpisode(src, _seek_index=self._seek_index)
+
     def get_decoder(self, sample_rate=None):
         """Lazily creates/caches decoder via audio_codec.create_decoder()."""
         requested_sr = sample_rate or (self._decoder and self._decoder.metadata.sample_rate)
@@ -125,6 +158,7 @@ class WSAudioEpisode:
         return sr
 
     def read_segment(self, start=0, end=None, sample_rate=None):
+        self.prefetch([(start, end)])
         decoder, sample_rate = self.get_decoder(sample_rate)
         samples = decoder.get_samples_played_in_range(start, end)
         if hasattr(samples, "data"):

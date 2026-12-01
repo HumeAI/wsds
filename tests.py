@@ -694,6 +694,101 @@ class SeekAccuracyTest(unittest.TestCase):
         self.assertIsNone(getattr(dec, "_seed_index", None))
 
 
+class RemoteCropTest(SeekAccuracyTest):
+    """A crop of an episode that lives in a remote shard: read_segment plans the byte ranges from
+    the seek index, fetches them in one go and returns the same samples as a local decode."""
+
+    PREFIX = 300_000          # the episode sits somewhere inside a larger file
+
+    def _remote_episode(self, fmt):
+        from dataclasses import replace
+
+        from wsds.pupyarrow.pupyarrow import LazyBuffer
+        from wsds.ws_audio import WSAudioEpisode
+
+        blob = self.encoded[fmt]
+        obj = _FakeObject(b"\x00" * self.PREFIX + blob + b"\x00" * 1000)
+        index = replace(self._index_of(fmt), audio_length=len(blob))
+        src = LazyBuffer(obj.reader(), self.PREFIX, len(blob))
+        src._optimal_read_size = 2 * 1024 * 1024                    # as WSS3Shard hands it out
+        ep = WSAudioEpisode(src)
+        ep.set_seek_index(index)
+        return obj, ep, index
+
+    def _check_remote(self, fmt, t0=21.3, t1=24.1):
+        import numpy as np
+
+        if fmt not in self.encoded:
+            self.skipTest(f"no {fmt} encoder")
+        obj, ep, index = self._remote_episode(fmt)
+        local = self._episode(fmt)
+        local.set_seek_index(index)
+        want = local.read_segment(t0, t1).numpy()
+        got = ep.read_segment(t0, t1).numpy()
+        self.assertTrue(np.array_equal(want, got), f"{fmt}: remote crop differs from the local one")
+        planned = index.plan_ranges(t0, t1)
+        self.assertEqual(len(obj.reads), len(planned) + ep.src.cache_misses)   # the plan, then only misses
+        self.assertLessEqual(ep.src.cache_misses, 1, f"{fmt}: the plan missed {ep.src.cache_misses} reads")
+        self.assertLess(sum(n for _, n in obj.reads), len(self.encoded[fmt]) + 1)
+        for off, n in obj.reads:                                               # never outside the episode
+            self.assertGreaterEqual(off, self.PREFIX)
+            self.assertLessEqual(off + n, self.PREFIX + len(self.encoded[fmt]))
+        return obj, ep
+
+    def test_mp3(self):
+        self._check_remote("mp3")
+
+    def test_ogg_opus(self):
+        self._check_remote("ogg")
+
+    def test_mp4_aac(self):
+        self._check_remote("mp4")
+
+    def test_webm(self):
+        self._check_remote("webm")
+
+    def test_crop_near_the_start_is_planned_from_byte_zero(self):
+        obj, ep = self._check_remote("mp3", t0=1.0, t1=3.0)
+        self.assertEqual(obj.reads[0][0], self.PREFIX)
+
+    def test_several_crops_are_fetched_together(self):
+        import numpy as np
+
+        if "mp3" not in self.encoded:
+            self.skipTest("no mp3 encoder")
+        obj, ep, index = self._remote_episode("mp3")
+        spans = [(8.0, 10.0), (21.3, 24.1), (33.0, 35.0)]
+        ep.prefetch(spans)
+        n = len(obj.reads)
+        self.assertEqual(n, len(index.plan_spans(spans)))
+        local = self._episode("mp3")
+        local.set_seek_index(index)
+        for t0, t1 in spans:
+            self.assertTrue(np.array_equal(local.read_segment(t0, t1).numpy(), ep.read_segment(t0, t1).numpy()))
+        self.assertEqual(len(obj.reads), n)                                     # nothing more was fetched
+
+    def test_detached_episode_outlives_its_reader(self):
+        import numpy as np
+
+        from wsds.pupyarrow.file_reader import LocalFileReader
+        from wsds.pupyarrow.pupyarrow import LazyBuffer
+        from wsds.ws_audio import WSAudioEpisode
+
+        if "mp3" not in self.encoded:
+            self.skipTest("no mp3 encoder")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "blob")
+            Path(path).write_bytes(b"\x00" * 100 + self.encoded["mp3"])
+            reader = LocalFileReader(path)
+            ep = WSAudioEpisode(LazyBuffer(reader, 100, len(self.encoded["mp3"])))
+            want = ep.read_segment(21.3, 24.1).numpy()
+            twin = ep.detach()
+            reader.close()                                                      # what closing the shard does
+            self.assertTrue(np.array_equal(twin.read_segment(21.3, 24.1).numpy(), want))
+
+    test_failed_probe_reads_from_the_start = None
+
+
 class SeekIndexBuildTest(SeekAccuracyTest):
     """The builder: index a real shard of the synthetic mp3/ogg/mp4 blobs, then WSDataset must
     attach the column automatically and seek correctly through it."""

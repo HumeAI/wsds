@@ -161,12 +161,24 @@ class SeekIndex:
         """Timestamp of seek point k, in seconds."""
         return float(self.seek_pts[k]) * PTS_UNIT
 
-    def plan_ranges(self, t0: float, t1: float, margin_s: float = 2.0, probe_bytes: int = 1 << 19,
-                    pad_bytes: int = 3 << 17) -> list[tuple[int, int]]:
-        """Blob-relative byte ranges a decoder will touch to read [t0, t1]: the container
-        header (plus the moov when it sits elsewhere) and the audio span bracketed by the
-        seek points around the crop. Disjoint, sorted, merged when closer than 64 KiB --
-        what a prefetcher should fetch in parallel before opening the decoder.
+    def plan_ranges(self, t0: float, t1: float | None, **kw) -> list[tuple[int, int]]:
+        """plan_spans for a single crop [t0, t1]."""
+        return self.plan_spans([(t0, t1)], **kw)
+
+    def plan_spans(self, spans, margin_s: float = 2.0, probe_bytes: int = 1 << 19, pad_bytes: int = 3 << 17,
+                   seek_from_s: float = 5.0) -> list[tuple[int, int]]:
+        """Blob-relative byte ranges a decoder will touch to read the crops `spans` (a list
+        of (t0, t1) in seconds; t1 None = to the end): the container header (plus the moov
+        when it sits elsewhere) and, per crop, the audio span bracketed by the seek points
+        around it. Disjoint, sorted, merged when closer than 64 KiB -- what to fetch in one
+        round of concurrent requests before opening the decoder.
+
+        The plan follows the decoder's own choice between seeking and reading from the start
+        (AudioDecoder.get_samples_played_in_range): a crop that starts before `seek_from_s`,
+        or any crop when the index is not `usable`, is read from byte 0, so its range starts
+        there. The decoder also reads from the start for codecs it only identifies after
+        opening the file (wma, vorbis in matroska without a measured offset); for those the
+        plan is too short and the rest is fetched on demand.
 
         `probe_bytes` widens the head range past `header_bytes` because ffmpeg's open
         probes a few frames past the container header; `pad_bytes` extends the audio span
@@ -181,14 +193,18 @@ class SeekIndex:
             mo = self.moov_offset - self.audio_offset
             if mo + self.moov_size > hdr:                     # non-faststart mp4: a separate range
                 plan.append((mo, mo + self.moov_size))
-        if len(self):
-            i = max(0, self.search(max(0.0, t0 - margin_s)) - 1)
-            j = min(len(self) - 1, int(np.searchsorted(self.seek_pts, (t1 + margin_s) / PTS_UNIT, side="left")))
-            a = self.pos_at(i)
-            b = self.pos_at(j) if j > i else length
+        for t0, t1 in spans:
+            if not len(self):  # no seek points (an mp4 row that only locates the moov): the
+                break          # audio span is unknown, leave it to on-demand reads
+            from_start = t0 < seek_from_s or not self.usable
+            i = 0 if from_start else max(0, self.search(max(0.0, t0 - margin_s)) - 1)
+            a = 0 if from_start else self.pos_at(i)
+            b = length
+            if t1 is not None:
+                j = int(np.searchsorted(self.seek_pts, (t1 + margin_s) / PTS_UNIT, side="left"))
+                if i < j < len(self):  # else the crop runs past the last seek point: to the end
+                    b = self.pos_at(j)
             plan.append((max(0, a), min(length, b + pad_bytes)))
-        else:
-            plan.append((0, length))
         return _merge(plan)
 
     def __repr__(self) -> str:
