@@ -1,4 +1,3 @@
-import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -7,10 +6,6 @@ from .ws_decode import get_audio as _get_audio
 
 if TYPE_CHECKING:
     from .ws_dataset import WSDataset
-
-# WSDS_SKIP_KEY_VERIFY=1 disables the per-sample cross-column-dir __key__ check (one extra
-# column read per column dir per sample). For pipelines that validated keys up front.
-_SKIP_KEY_VERIFY = bool(os.environ.get("WSDS_SKIP_KEY_VERIFY"))
 
 
 @dataclass(frozen=True)
@@ -59,8 +54,6 @@ class WSSample:
 
     def _verify_key_for_field(self, field: str):
         """Verify __key__ in this field's column_dir matches the reference key."""
-        if _SKIP_KEY_VERIFY:
-            return
         value = self.dataset.fields.get(field)
         if value is None:
             return
