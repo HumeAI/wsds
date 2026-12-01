@@ -54,15 +54,20 @@ class WSAudioEpisode:
         Usually there is no need to call this: WSSample.get_audio auto-attaches the dataset's
         `<audio-col>.wsds_seek_index` column when present. Applied on the next decoder
         (re)creation. An index whose indexing-time probe FAILED (SeekIndex.usable is False)
-        is kept for range planning but never fed to the decoder: the episode then reads from
-        the start, exactly as with no index."""
+        is kept for range planning but never fed to the decoder, and the decoder is told to
+        read this episode from the start: seeking in it was measured to land in the wrong place."""
         self._seek_index = index
         if self._decoder is not None:
             self._apply_seek_index()
 
     def _apply_seek_index(self):
         index, d = self._seek_index, self._decoder
-        if index is None or d is None or not index.usable:
+        if index is None or d is None:
+            return
+        if not index.usable:
+            # the indexer tried to reproduce the full decode by seeking and could not: for this
+            # episode the only faithful read is from the start
+            d.read_from_start_only()
             return
         if getattr(index, "sample_clock", None) is not None and hasattr(d, "set_sample_clock"):
             # mp4 whose stts lies: this is the one case where the moov is NOT enough, because the

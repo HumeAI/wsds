@@ -207,13 +207,24 @@ class WSSourceAudioShard(WSShardInterface):
     def get_timestamps(self, segment_offset):
         return self._source_sample[self.vad_column][segment_offset]
 
+    def _source_episode(self, file_name):
+        """The source sample of an episode. A derived index can name an episode the source index
+        does not have; that is reported as the error consumers already skip on, not as an
+        AttributeError on None (which once took down every DataLoader worker of a run at startup)."""
+        sample = self.source_dataset[file_name]
+        if sample is None:
+            raise WSShardMissingError(
+                f"source episode {file_name!r} is not in the source index (derived shard {self.shard_ref})"
+            )
+        return sample
+
     def get_sample(self, _column, offset, raw: bool = False):
         file_name, segment_offset = self.derived_dataset.parse_key(
             WSSample(self.derived_dataset, self.shard_ref, offset)["__key__"]
         )
 
         if self._source_file_name != file_name:
-            self._source_sample = self.source_dataset[file_name]
+            self._source_sample = self._source_episode(file_name)
             try:
                 self._source_reader = self._source_sample.get_audio()
             except KeyError:
@@ -298,6 +309,8 @@ class WSSourceLink(WSShardInterface):
 
         if self._source_file_name != file_name:
             self._source_sample = self.source_dataset[file_name]
+            if self._source_sample is None:
+                raise WSShardMissingError(f"source episode {file_name!r} is not in the source index")
             self._source_file_name = file_name
 
         # Strip prefix to get the actual source field name

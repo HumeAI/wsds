@@ -221,6 +221,10 @@ class AudioDecoder:
         fn([int(p) for p in positions], [float(t) for t in pts_seconds])
         return True
 
+    def read_from_start_only(self):
+        """Never seek in this file: decode from the start and discard up to the requested time."""
+        self._seek_unreliable = True
+
     def set_pts_offset(self, offset_seconds):
         """Container-timeline offset: the pts of the FIRST decoded frame at
         stream start (0.0 when timestamps and content agree). Matroska-vorbis

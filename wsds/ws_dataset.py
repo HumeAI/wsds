@@ -72,7 +72,11 @@ class WSDataset:
         key_folder: str | None = None,
         ignore_index: bool = False,
         rng: random.Random | int | None = None,
+        skip_links: bool = False,
     ):
+        # skip_links: do not register .wsds-link columns (e.g. the linked source audio). A dataset
+        # opened only for its metadata and filters then needs no linked dataset or S3 client.
+        self.skip_links = bool(skip_links)
         self.dataset_root = self._resolve_path(dataset_root)
         # Cached so get_shard_path can build paths via f-string in one shot
         # instead of chaining pathlib `/` operations (10–60× speedup on hot calls).
@@ -136,7 +140,8 @@ class WSDataset:
         # column-dirs tuple -> set of shard refs that already passed validate_shards
         self._validated_shards: dict[tuple[str, ...], set] = {}
 
-        self._register_wsds_links()
+        if not self.skip_links:
+            self._register_wsds_links()
 
     def close(self):
         """Close all cached shard file handles and linked datasets."""
@@ -405,7 +410,8 @@ class WSDataset:
                         f"Use sample['{col}'] to access it instead."
                     )
                 assert col == field, "renamed fields are not supported in SQL queries yet"
-                column_dirs[column_dir].append(field)
+                if field not in column_dirs[column_dir]:  # a column used by several expressions is projected once
+                    column_dirs[column_dir].append(field)
             exprs.append(expr)
 
         # If only __key__ is in the query, we need to load shards from at least one column_dir
@@ -416,7 +422,9 @@ class WSDataset:
             if needed_special_columns and column_dirs:
                 key_column_dir = list(column_dirs.keys())[0]
         if needed_special_columns:
-            column_dirs[key_column_dir] += needed_special_columns
+            column_dirs[key_column_dir] += [
+                c for c in dict.fromkeys(needed_special_columns) if c not in column_dirs[key_column_dir]
+            ]
 
         if rng is None:
             rng = self.rng

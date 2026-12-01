@@ -349,6 +349,23 @@ class KeyedColumnShardTest(unittest.TestCase):
         with self.assertRaises(wsds.utils.WSShardMissingError):
             ds["zz"]["payload"]
 
+    def test_skip_links_opens_a_dataset_without_its_linked_columns(self):
+        self._catalog("catalog", "A")
+        derived = self.root / "derived"
+        _write_shard(derived / "meta" / "d0.wsds", ["k4", "k1"], note=lambda k: f"note-{k}")
+        _link(derived / "blob.wsds-link", "../catalog", columns=["payload", "kind"])
+        _index(derived)
+        ds = wsds.WSDataset(derived, skip_links=True)
+        self.assertNotIn("payload", ds.fields)
+        self.assertEqual(ds[0]["note"], "note-k4")
+        self.assertNotIn("payload", ds[0])
+
+    def test_sql_select_with_a_column_in_several_expressions(self):
+        cat = self._catalog("catalog", "A")
+        df = wsds.WSDataset(cat).sql_select("payload", "kind = 'mp3' AS is_mp3", "kind || payload AS both", shard_subsample=1)
+        self.assertEqual(df["is_mp3"].to_list(), [False] * 3 + [True] * 3)
+        self.assertEqual(df["both"][0], "m4aA-k0")
+
     def test_legacy_single_column_link(self):
         self._catalog("catalog", "A")
         derived = self.root / "derived"
@@ -654,19 +671,25 @@ class SeekAccuracyTest(unittest.TestCase):
         self.assertEqual(lag0, lag1)
         self.assertTrue(np.array_equal(seg0, seg1))
 
-    def test_failed_probe_is_not_seeded(self):
+    def test_failed_probe_reads_from_the_start(self):
+        """An index whose probe failed says seeking in this file lands in the wrong place: the
+        crop must then be the same samples a full decode gives, i.e. read from the start."""
         if "mp3" not in self.encoded:
             self.skipTest("no mp3 encoder")
         from dataclasses import replace
 
+        import numpy as np
+
         from wsds.ws_seek_index import FLAG_PROBE_DONE, FLAG_PROBE_FAILED
 
+        full = self._episode("mp3").read_segment(0, None)
+        sr = int(full.sample_rate)
         ep = self._episode("mp3")
         ep.set_seek_index(replace(self._index_of("mp3"), flags=FLAG_PROBE_DONE | FLAG_PROBE_FAILED))
-        ep.read_segment(21.3, 24.1)
+        seg = ep.read_segment(21.3, 24.1).numpy()
+        self.assertTrue(np.array_equal(seg, full.numpy()[:, round(21.3 * sr):round(24.1 * sr)]))
         dec, _ = ep.get_decoder()
-        self.assertIsNotNone(dec)
-        self.assertFalse(getattr(dec, "_seed_index", None) is not None and dec._seed_index.flags & FLAG_PROBE_FAILED)
+        self.assertIsNone(getattr(dec, "_seed_index", None))
 
 
 class SeekIndexBuildTest(SeekAccuracyTest):
@@ -714,7 +737,7 @@ class SeekIndexBuildTest(SeekAccuracyTest):
                 self.assertLessEqual(abs(self._lag(want, seg, sr)), 1, f)
 
     # the inherited accuracy tests are not re-run here
-    test_mp3 = test_ogg_opus = test_mp4_aac = test_failed_probe_is_not_seeded = None
+    test_mp3 = test_ogg_opus = test_mp4_aac = test_failed_probe_reads_from_the_start = None
 
 
 class ArrColumnTest(unittest.TestCase):
