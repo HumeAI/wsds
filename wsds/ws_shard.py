@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import pyarrow as pa
 
-from .pupyarrow.file_reader import FileReader, LocalFileReader
+from pupyarrow.file_reader import FileReader, LocalFileReader
 from .utils import WSShardMissingError
 from .ws_audio import WSAudioEpisode, WSAudioSegment
 from .ws_decode import decode_arr, decode_sample

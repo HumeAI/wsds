@@ -17,8 +17,8 @@ Run on a host with /mnt/weka mounted (e.g. iren-login-02).
 import time
 
 import wsds
-from wsds.pupyarrow.file_reader import S3FileReader
-from wsds.pupyarrow.pupyarrow import FeatherFile
+from pupyarrow.file_reader import S3FileReader
+from pupyarrow.reader import FeatherFile
 
 DATASET = "/mnt/weka/data-wsds/data-en/indices/source"
 LINK_DIR = "audio.wsds-link"

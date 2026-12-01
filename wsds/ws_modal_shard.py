@@ -1,8 +1,8 @@
 import typing
 from typing import TYPE_CHECKING, Optional, Tuple
 
-from .pupyarrow.file_reader import ModalFileReader
-from .pupyarrow.pupyarrow import FeatherFile, LazyBinaryArray
+from pupyarrow.file_reader import ModalFileReader
+from pupyarrow.reader import FeatherFile, LazyBinaryArray
 from .ws_decode import decode_sample
 from .ws_s3_shard import build_link_key
 from .ws_shard import WSShardInterface

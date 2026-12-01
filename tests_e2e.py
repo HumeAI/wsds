@@ -518,7 +518,7 @@ class RemoteAudio(unittest.TestCase):
         assert_same_audio(self, want, got, "long mp3")
 
     def test_cached_reads_are_served_without_the_store(self):
-        from wsds.pupyarrow.block_cache import drain_writes
+        from pupyarrow.block_cache import drain_writes
 
         ds = self._dataset("cached", cache=True)
         want = {}

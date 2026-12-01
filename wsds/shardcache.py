@@ -56,8 +56,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from .pupyarrow.block_cache import EXT, FOOTER, MAGIC, SLOT
-from .pupyarrow.file_reader import FileReader
+from pupyarrow.block_cache import EXT, FOOTER, MAGIC, SLOT
+from pupyarrow.file_reader import FileReader
 
 ENV = "WSDS_SHARDCACHE"
 FOOT_SZ = FOOTER.size

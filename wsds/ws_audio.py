@@ -4,7 +4,7 @@ import typing
 from dataclasses import dataclass
 
 from .audio_codec import audio_to_html, create_decoder, encode_audio
-from .pupyarrow import pupyarrow
+from pupyarrow import reader as pupyarrow
 
 
 

@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Optional, Tuple
 from urllib.parse import urlparse
 
 from . import shardcache
-from .pupyarrow.file_reader import CachedS3FileReader, LocalFileReader, ObjectUnavailableError, S3FileReader
-from .pupyarrow.pupyarrow import FeatherFile, LazyBinaryArray, LazyStringArray
+from pupyarrow.file_reader import CachedS3FileReader, LocalFileReader, ObjectUnavailableError, S3FileReader
+from pupyarrow.reader import FeatherFile, LazyBinaryArray, LazyStringArray
 from .utils import WSShardMissingError
 from .ws_decode import decode_sample
 from .ws_shard import WSShardInterface
@@ -28,7 +28,7 @@ def _close_s3_clients():
     if _s3_clients_pid != os.getpid():
         return
 
-    from .pupyarrow.file_reader import _get_io_loop
+    from pupyarrow.file_reader import _get_io_loop
 
     for _, ctx in _s3_clients.values():
         try:
@@ -57,7 +57,7 @@ def create_s3_client(link=None):
     from aiobotocore.session import AioSession
     from botocore.config import Config
 
-    from .pupyarrow.file_reader import _get_io_loop
+    from pupyarrow.file_reader import _get_io_loop
 
     global _s3_clients_pid, _s3_clients_atexit_pid
 
@@ -322,7 +322,7 @@ class WSS3Shard(WSShardInterface):
     @classmethod
     def _discover_columns_from_s3(cls, link):
         """Read one shard's footer from S3 to discover column names."""
-        from .pupyarrow.file_reader import _get_io_loop
+        from pupyarrow.file_reader import _get_io_loop
 
         bucket = link["bucket"]
         prefix = link["prefix"]

@@ -839,8 +839,8 @@ def index_shard(reader, out_path, audio_col="audio", type_col="audio_type", prob
     import pyarrow as pa
     import pyarrow.ipc as ipc
 
-    from .pupyarrow.file_reader import FileReader, LocalFileReader
-    from .pupyarrow.pupyarrow import FeatherFile
+    from pupyarrow.file_reader import FileReader, LocalFileReader
+    from pupyarrow.reader import FeatherFile
 
     if not isinstance(reader, FileReader):
         reader = LocalFileReader(reader)
@@ -894,8 +894,8 @@ def index_shard(reader, out_path, audio_col="audio", type_col="audio_type", prob
 def open_audio_reader(dataset_root, partition, shard, audio_col="audio"):
     """The reader for a shard's audio column, wherever the bytes are: a full local .wsds, a block
     cache mirror (.sparse) next to it, or the linked (S3) shard's own reader."""
-    from .pupyarrow.block_cache import EXT, MirrorFileReader
-    from .pupyarrow.file_reader import LocalFileReader
+    from pupyarrow.block_cache import EXT, MirrorFileReader
+    from pupyarrow.file_reader import LocalFileReader
 
     base = os.path.join(str(dataset_root), partition or "", audio_col, f"{shard}.wsds")
     if os.path.exists(base):

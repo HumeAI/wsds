@@ -19,7 +19,7 @@ class _FakeObject:
         self.reads = []          # (offset, length)
 
     def reader(self):
-        from wsds.pupyarrow.file_reader import FileReader
+        from pupyarrow.file_reader import FileReader
 
         obj = self
 
@@ -36,7 +36,7 @@ class _FakeObject:
 
 
 class BlockCacheTest(unittest.TestCase):
-    """CachedFileReader over a fake backend: what is fetched, what is served locally."""
+    """The eviction scan sees the mirrors CachedFileReader writes (the reader itself is tested in pupyarrow)."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -49,110 +49,13 @@ class BlockCacheTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def _reader(self, obj, name="p/audio/x.wsds"):
-        from wsds.pupyarrow.file_reader import CachedFileReader
+        from pupyarrow.file_reader import CachedFileReader
 
         return CachedFileReader(obj.reader, lambda: len(obj.data), self.root, name)
 
-    def test_cold_read_fetches_one_coalesced_range_then_serves_locally(self):
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
-
-        obj = _FakeObject(self.blob)
-        r = self._reader(obj)
-        got = r.read(SLOT + 100, 2 * SLOT)                # spans blocks 1..3 -> ONE fetch of 3 blocks
-        self.assertEqual(got, self.blob[SLOT + 100 : SLOT + 100 + 2 * SLOT])
-        self.assertEqual(r.fetches, 1)
-        self.assertEqual(obj.reads, [(SLOT, 3 * SLOT)])
-        drain_writes()
-        r2 = self._reader(obj)                            # a new reader (another worker/process)
-        self.assertEqual(r2.read(SLOT + 100, 2 * SLOT), got)
-        self.assertEqual(r2.fetches, 0)                   # served from the mirror
-        self.assertEqual(len(obj.reads), 1)
-        self.assertEqual(r2.read(0, 10), self.blob[:10])  # block 0 is still a miss
-        self.assertEqual(r2.fetches, 1)
-        r.close()
-        r2.close()
-
-    def test_read_ahead_does_not_fetch_past_a_warmed_run(self):
-        from unittest import mock
-
-        from wsds.pupyarrow import file_reader
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
-
-        obj = _FakeObject(self.blob)
-        r = self._reader(obj)
-        r.read(0, 2 * SLOT)                               # warm blocks 0 and 1
-        drain_writes()
-        r.close()
-        with mock.patch.object(file_reader, "BLOCK_SIZE", 4 * SLOT):
-            r2 = self._reader(obj)
-            got = r2.read(SLOT + 10, 100)                 # inside the warmed run: padding stops at block 2
-            self.assertEqual(got, self.blob[SLOT + 10 : SLOT + 110])
-            self.assertEqual(r2.fetches, 0)
-            got = r2.read(3 * SLOT, 100)                  # cold block: padded as before, one request
-            self.assertEqual(got, self.blob[3 * SLOT : 3 * SLOT + 100])
-            self.assertEqual(r2.fetches, 1)
-            r2.close()
-
-    def test_a_failed_block_write_loses_only_that_block(self):
-        from unittest import mock
-
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
-
-        obj = _FakeObject(self.blob)
-        r = self._reader(obj)
-        real_pwrite = os.pwrite
-
-        def flaky(fd, data, off):
-            if off == SLOT and len(data) == SLOT:         # the data write of block 1
-                raise OSError("disk says no")
-            return real_pwrite(fd, data, off)
-
-        with mock.patch("os.pwrite", flaky):
-            self.assertEqual(r.read(0, 3 * SLOT), self.blob[: 3 * SLOT])
-            drain_writes()
-        self.assertEqual(r.block_cache.dropped, 1)
-        r2 = self._reader(obj)
-        r2.read(0, 10), r2.read(2 * SLOT, 10)
-        self.assertEqual(r2.fetches, 0)                   # blocks 0 and 2 were persisted
-        r2.read(SLOT, 10)
-        self.assertEqual(r2.fetches, 1)                   # block 1 was not
-        r.close()
-        r2.close()
-
-    def test_read_end_and_size_from_footer(self):
-        from wsds.pupyarrow.block_cache import drain_writes
-
-        obj = _FakeObject(self.blob)
-        r = self._reader(obj)
-        self.assertEqual(r.read_end(-6, 6), self.blob[-6:])
-        drain_writes()
-        sizes = []
-        r2 = self._reader(_FakeObject(self.blob))
-        r2._size_fn_impl = lambda: sizes.append(1) or len(self.blob)
-        self.assertEqual(r2.read_end(-6, 6), self.blob[-6:])
-        self.assertEqual(sizes, [])                       # size came from the mirror footer, no HEAD
-        self.assertEqual(r2.fetches, 0)
-        r.close()
-        r2.close()
-
-    def test_inner_reader_is_never_built_when_mirrored(self):
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
-
-        obj = _FakeObject(self.blob)
-        r = self._reader(obj)
-        r.read(0, SLOT)
-        drain_writes()
-        r.close()
-        built = []
-        from wsds.pupyarrow.file_reader import CachedFileReader
-        r2 = CachedFileReader(lambda: built.append(1) or obj.reader(), lambda: len(obj.data), self.root, "p/audio/x.wsds")
-        self.assertEqual(r2.read(10, 100), self.blob[10:110])
-        self.assertEqual(built, [])
-        r2.close()
-
     def test_mirror_layout_and_eviction_scan(self):
         from wsds.cache_evict import scan_cache
-        from wsds.pupyarrow.block_cache import EXT, SLOT, drain_writes
+        from pupyarrow.block_cache import EXT, SLOT, drain_writes
 
         obj = _FakeObject(self.blob)
         r = self._reader(obj, name="delivery/x_batch_0/source/audio/shard_1.wsds")
@@ -163,55 +66,6 @@ class BlockCacheTest(unittest.TestCase):
         [(name, p, present)] = scan_cache(self.root)
         self.assertEqual((name, present), ("delivery/x_batch_0/source/audio/shard_1.wsds", {2}))
         r.close()
-
-    def test_async_reads_await_misses(self):
-        """The async path (what FeatherFile.async_record_batch / a gathered batch scan uses):
-        misses are awaited on the inner reader's async impl, never parked on a thread; hits
-        never build the inner reader at all."""
-        import asyncio
-
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
-        from wsds.pupyarrow.file_reader import CachedFileReader, FileReader
-
-        obj = _FakeObject(self.blob)
-        calls = []
-
-        class _AsyncInner(FileReader):
-            async def _async_read_impl(self, offset, length):
-                calls.append((offset, length))
-                await asyncio.sleep(0)
-                return obj.data[offset : offset + length]
-
-            def _raw_read(self, offset, length):          # must not be used by the async path
-                raise AssertionError("sync read on the async path")
-
-        built = []
-        r = CachedFileReader(lambda: built.append(1) or _AsyncInner(), lambda: len(obj.data), self.root, "p/audio/y.wsds")
-
-        async def scan():                                   # many concurrent misses, like a batch scan
-            return await asyncio.gather(*(r.async_read(k * SLOT, 100) for k in range(5)))
-
-        got = asyncio.run(scan())
-        self.assertEqual(got, [self.blob[k * SLOT : k * SLOT + 100] for k in range(5)])
-        self.assertEqual(len(calls), 5)
-        self.assertEqual(built, [1])
-        drain_writes()
-        r2 = CachedFileReader(lambda: built.append(1) or _AsyncInner(), lambda: len(obj.data), self.root, "p/audio/y.wsds")
-        self.assertEqual(asyncio.run(r2.async_read(2 * SLOT + 7, 50)), self.blob[2 * SLOT + 7 : 2 * SLOT + 57])
-        self.assertEqual(built, [1])                        # a hit: inner never built
-        self.assertEqual(r2.fetches, 0)
-        r.close()
-        r2.close()
-
-    def test_cached_s3_reader_compat_surface(self):
-        from wsds.pupyarrow.file_reader import CachedS3FileReader, mirror_name
-
-        self.assertEqual(mirror_name("b", "/d/x.wsds"), "d/x.wsds")
-        self.assertEqual(mirror_name("b", "d/x.wsds", flat=False), "b/d/x.wsds")
-        r = CachedS3FileReader(object(), "bucket", "d/x.wsds", self.root, name="p/audio/x.wsds")
-        self.assertEqual((r._bucket, r._key, r._name, r.block_cache.root), ("bucket", "d/x.wsds", "p/audio/x.wsds", self.root))
-        self.assertIsNone(r._inner)                        # no S3 reader until a miss
-
 
 
 def _write_shard(path, keys, _duration=True, **columns):
@@ -248,73 +102,22 @@ def _link(path, dataset_dir, **extra):
     path.write_text(json.dumps(spec))
 
 
-class S3RetryTest(unittest.TestCase):
-    """S3FileReader against a fake client: what is retried, and when an object is given up on."""
+class PupyarrowCompatTest(unittest.TestCase):
+    """Client code still imports wsds.pupyarrow.*: those names are the pupyarrow package's modules."""
 
-    class _Body:
-        def __init__(self, data):
-            self.data = data
+    def test_old_module_names_are_the_new_modules(self):
+        import pupyarrow.block_cache
+        import pupyarrow.file_reader
+        import pupyarrow.reader
 
-        async def __aenter__(self):
-            return self
+        import wsds.pupyarrow.block_cache as bc
+        import wsds.pupyarrow.file_reader as fr
+        import wsds.pupyarrow.pupyarrow as pp
+        from wsds.pupyarrow.pupyarrow import FeatherFile, LazyBuffer  # noqa: F401
 
-        async def __aexit__(self, *a):
-            return False
-
-        async def read(self):
-            return self.data
-
-    class _Client:
-        def __init__(self, failures):
-            self.failures = list(failures)
-            self.calls = 0
-
-        async def get_object(self, Bucket, Key, Range):
-            self.calls += 1
-            if self.failures:
-                raise self.failures.pop(0)
-            return {"Body": S3RetryTest._Body(b"x" * 10)}
-
-    @staticmethod
-    def _client_error(status, code):
-        e = Exception(code)
-        e.response = {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}}
-        return e
-
-    def setUp(self):
-        from unittest import mock
-
-        from wsds.pupyarrow import file_reader
-
-        self.fr = file_reader
-        patches = [mock.patch.object(file_reader, "_RANGE_BACKOFF", (0, 0, 0)), mock.patch.dict(file_reader._broken, clear=True)]
-        for p in patches:
-            p.start()
-            self.addCleanup(p.stop)
-
-    def test_a_dropped_connection_and_a_5xx_are_retried(self):
-        client = self._Client([ConnectionResetError("reset"), self._client_error(503, "ServiceUnavailable")])
-        r = self.fr.S3FileReader(client, "b", "k")
-        self.assertEqual(r._raw_read(0, 10), b"x" * 10)
-        self.assertEqual(client.calls, 3)
-
-    def test_a_missing_object_is_not_retried(self):
-        client = self._Client([self._client_error(404, "NoSuchKey")])
-        with self.assertRaisesRegex(Exception, "NoSuchKey"):
-            self.fr.S3FileReader(client, "b", "k")._raw_read(0, 10)
-        self.assertEqual(client.calls, 1)
-
-    def test_an_object_that_keeps_failing_is_skipped_at_once_afterwards(self):
-        client = self._Client([self._client_error(500, "InternalError")] * 10)
-        r = self.fr.S3FileReader(client, "b", "k")
-        with self.assertRaises(OSError):
-            r._raw_read(0, 10)
-        self.assertEqual(client.calls, self.fr.RANGE_TRIES)
-        with self.assertRaises(self.fr.ObjectUnavailableError):      # a second reader of the same object
-            self.fr.S3FileReader(client, "b", "k")._raw_read(0, 10)
-        self.assertEqual(client.calls, self.fr.RANGE_TRIES)          # ...made no request
-        other = self.fr.S3FileReader(self._Client([]), "b", "other")
-        self.assertEqual(other._raw_read(0, 10), b"x" * 10)          # other objects are unaffected
+        self.assertIs(pp, pupyarrow.reader)
+        self.assertIs(fr, pupyarrow.file_reader)
+        self.assertIs(bc, pupyarrow.block_cache)
 
 
 class KeyedColumnShardTest(unittest.TestCase):
@@ -703,7 +506,7 @@ class RemoteCropTest(SeekAccuracyTest):
     def _remote_episode(self, fmt):
         from dataclasses import replace
 
-        from wsds.pupyarrow.pupyarrow import LazyBuffer
+        from pupyarrow.reader import LazyBuffer
         from wsds.ws_audio import WSAudioEpisode
 
         blob = self.encoded[fmt]
@@ -770,8 +573,8 @@ class RemoteCropTest(SeekAccuracyTest):
     def test_detached_episode_outlives_its_reader(self):
         import numpy as np
 
-        from wsds.pupyarrow.file_reader import LocalFileReader
-        from wsds.pupyarrow.pupyarrow import LazyBuffer
+        from pupyarrow.file_reader import LocalFileReader
+        from pupyarrow.reader import LazyBuffer
         from wsds.ws_audio import WSAudioEpisode
 
         if "mp3" not in self.encoded:
@@ -986,13 +789,13 @@ class NodeShardCacheTest(unittest.TestCase):
 
     def _shared(self):
         """The reader used before the shard cache: a mirror on the shared filesystem over 'S3'."""
-        from wsds.pupyarrow.file_reader import CachedFileReader
+        from pupyarrow.file_reader import CachedFileReader
 
         return CachedFileReader(self.obj.reader, lambda: len(self.blob), self.base, self.NAME)
 
     def _warm(self, *blocks):
         """Cache some blocks in the shared mirror, as a training job would have."""
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
+        from pupyarrow.block_cache import SLOT, drain_writes
 
         r = self._shared()
         for b in blocks:
@@ -1017,7 +820,7 @@ class NodeShardCacheTest(unittest.TestCase):
         return ShardCacheReader(self.ring, self.NAME, fallback)
 
     def test_cached_blocks_come_from_the_node_and_the_rest_falls_back(self):
-        from wsds.pupyarrow.block_cache import SLOT
+        from pupyarrow.block_cache import SLOT
 
         self._warm(0, 1, 5)                                   # block 5 is the short last block
         tot = self._populate()
@@ -1034,7 +837,7 @@ class NodeShardCacheTest(unittest.TestCase):
         r.close()
 
     def test_rerunning_populate_tops_the_node_copy_up(self):
-        from wsds.pupyarrow.block_cache import SLOT, drain_writes
+        from pupyarrow.block_cache import SLOT, drain_writes
 
         self._warm(0)
         self._populate()
@@ -1053,7 +856,7 @@ class NodeShardCacheTest(unittest.TestCase):
 
     def test_a_dead_node_costs_one_attempt_then_reads_fall_back(self):
         from wsds import shardcache
-        from wsds.pupyarrow.block_cache import SLOT
+        from pupyarrow.block_cache import SLOT
 
         self._warm(0)
         self._populate()
@@ -1104,7 +907,7 @@ class NodeShardCacheTest(unittest.TestCase):
     def test_async_reads_use_the_node_then_the_fallback(self):
         import asyncio
 
-        from wsds.pupyarrow.block_cache import SLOT
+        from pupyarrow.block_cache import SLOT
 
         self._warm(0, 1)
         self._populate()

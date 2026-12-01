@@ -23,7 +23,7 @@ import os
 
 import pyarrow.feather as feather
 
-from wsds.pupyarrow.block_cache import (EXT, SLOT, access_log_files, compact, present_blocks,
+from pupyarrow.block_cache import (EXT, SLOT, access_log_files, compact, present_blocks,
                                         read_access_file, read_layout)
 
 
