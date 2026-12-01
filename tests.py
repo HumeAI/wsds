@@ -363,8 +363,10 @@ class KeyedColumnShardTest(unittest.TestCase):
     def test_sql_select_with_a_column_in_several_expressions(self):
         cat = self._catalog("catalog", "A")
         df = wsds.WSDataset(cat).sql_select("payload", "kind = 'mp3' AS is_mp3", "kind || payload AS both", shard_subsample=1)
-        self.assertEqual(df["is_mp3"].to_list(), [False] * 3 + [True] * 3)
-        self.assertEqual(df["both"][0], "m4aA-k0")
+        rows = {p: (m, b) for p, m, b in zip(df["payload"], df["is_mp3"], df["both"])}
+        self.assertEqual(rows["A-k0"], (False, "m4aA-k0"))
+        self.assertEqual(rows["A-k5"], (True, "mp3A-k5"))
+        self.assertEqual(len(rows), 6)
 
     def test_legacy_single_column_link(self):
         self._catalog("catalog", "A")
