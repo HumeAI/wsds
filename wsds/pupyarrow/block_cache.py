@@ -25,9 +25,10 @@ blocks for persistence.
 import fcntl
 import os
 import struct
+import sys
 import threading
 import time
-from queue import Empty, Queue
+from queue import Empty, Full, Queue
 
 from .file_reader import FileReader
 
@@ -199,10 +200,7 @@ class BlockCache:
             off = (bb - run0) * SLOT
             blen = self._blocklen(m, bb)
             if off + blen <= len(data):
-                try:
-                    _enqueue_write(self, m.name, bb, bytes(data[off:off + blen]))
-                except Exception:
-                    self.dropped += 1
+                _enqueue_write(self, m.name, bb, bytes(data[off:off + blen]))
         return data
 
     def read_range(self, m, offset, length, fetch_range):
@@ -251,14 +249,26 @@ class BlockCache:
             m = reopened.get(name)
             if m is None:
                 m = reopened[name] = self._reopen_mirror(name)
-            if m is None or self._bit(m, blk):
+            if m is None:
+                self.dropped += 1
+                _note_drop("reopen failed", name, blk)
+                continue
+            if self._bit(m, blk):
                 continue
             if not self._trylock(m, blk):
+                self.dropped += 1
+                _note_drop("lock busy", name, blk)
                 continue
             if self._bit(m, blk):
                 self._unlock(m, blk)
                 continue
-            os.pwrite(m.fd, data[:SLOT], blk * SLOT)
+            try:
+                os.pwrite(m.fd, data[:SLOT], blk * SLOT)
+            except OSError as e:  # one bad write must not lose the rest of the batch
+                self._unlock(m, blk)
+                self.dropped += 1
+                _note_drop(f"pwrite {type(e).__name__}", name, blk)
+                continue
             written.append((m, blk))
             dirty.add(m.fd)
         if not written:
@@ -301,11 +311,55 @@ def _ensure_persister():
             _PERSIST_T.start()
 
 
+_STUCK_S = 60.0  # no finished batch for this long, with work queued, means the persister is stuck
+_persist_last = 0.0  # when the persister last finished a batch (the watchdog's progress clock)
+_persist_restart = 0.0
+_drops = 0
+
+
+def _note_drop(why, name, blk):
+    """Say that a fetched block will NOT reach the mirror (the first five, then every 500th).
+
+    Silent drops hid a real failure: a training run lost a third of its fetched blocks and,
+    later, every block in most of its worker processes, because each persister thread was stuck
+    in one filesystem call while the queue filled and put_nowait dropped the rest."""
+    global _drops
+    _drops += 1
+    if _drops <= 5 or _drops % 500 == 0:
+        print(f"[wsds block-cache] dropped block #{_drops}: {why} ({name} blk {blk}) qsize {_PERSIST_Q.qsize()}",
+              file=sys.stderr, flush=True)
+
+
+def _watchdog():
+    """Start another persister thread when the current one has finished no batch for _STUCK_S
+    seconds while work is queued. The stuck thread holds at most one block lock, which the new
+    one skips."""
+    global _persist_restart
+    now = time.time()
+    if _PERSIST_Q.qsize() == 0 or now - _persist_last < _STUCK_S or now - _persist_restart < _STUCK_S:
+        return
+    with _PERSIST_LOCK:
+        if now - _persist_restart < _STUCK_S:
+            return
+        _persist_restart = now
+        threading.Thread(target=_persist_loop, name="wsds-block-persist-2", daemon=True).start()
+    print(f"[wsds block-cache] persister made no progress for {now - _persist_last:.0f}s with "
+          f"{_PERSIST_Q.qsize()} blocks queued; started a second persister thread", file=sys.stderr, flush=True)
+
+
 def _enqueue_write(cache, name, blk, data):
-    """Hand one fetched block to the shared persister. Raises nothing the caller must handle:
-    read_range counts a drop if the queue is full (the read already returned the bytes)."""
+    """Hand one fetched block to the shared persister. Never raises: a full queue is a counted,
+    reported drop (the read already returned the bytes)."""
+    global _persist_last
     _ensure_persister()
-    _PERSIST_Q.put_nowait((cache, name, blk, data))
+    if _persist_last == 0.0:
+        _persist_last = time.time()
+    try:
+        _PERSIST_Q.put_nowait((cache, name, blk, data))
+    except Full:
+        cache.dropped += 1
+        _note_drop("queue full", name, blk)
+    _watchdog()
 
 
 def _drain_batch(timeout=_POLL_S):
@@ -330,14 +384,17 @@ def _drain_batch(timeout=_POLL_S):
 def _dispatch(items):
     """Group a mixed batch by cache so each root's _persist_batch still sees one sorted group
     (its fsync barrier and bitmap publish are per mirror fd)."""
+    global _persist_last
     by_cache = {}
     for cache, name, blk, data in items:
         by_cache.setdefault(id(cache), (cache, []))[1].append((name, blk, data))
     for cache, batch in by_cache.values():
         try:
             cache._persist_batch(batch)
-        except Exception:
+        except Exception as e:  # fsync or reopen failure of a whole mirror group
             cache.dropped += len(batch)
+            _note_drop(f"batch {type(e).__name__}: {str(e)[:60]}", batch[0][0], batch[0][1])
+    _persist_last = time.time()
 
 
 def _persist_loop():

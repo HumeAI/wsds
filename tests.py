@@ -72,6 +72,53 @@ class BlockCacheTest(unittest.TestCase):
         r.close()
         r2.close()
 
+    def test_read_ahead_does_not_fetch_past_a_warmed_run(self):
+        from unittest import mock
+
+        from wsds.pupyarrow import file_reader
+        from wsds.pupyarrow.block_cache import SLOT, drain_writes
+
+        obj = _FakeObject(self.blob)
+        r = self._reader(obj)
+        r.read(0, 2 * SLOT)                               # warm blocks 0 and 1
+        drain_writes()
+        r.close()
+        with mock.patch.object(file_reader, "BLOCK_SIZE", 4 * SLOT):
+            r2 = self._reader(obj)
+            got = r2.read(SLOT + 10, 100)                 # inside the warmed run: padding stops at block 2
+            self.assertEqual(got, self.blob[SLOT + 10 : SLOT + 110])
+            self.assertEqual(r2.fetches, 0)
+            got = r2.read(3 * SLOT, 100)                  # cold block: padded as before, one request
+            self.assertEqual(got, self.blob[3 * SLOT : 3 * SLOT + 100])
+            self.assertEqual(r2.fetches, 1)
+            r2.close()
+
+    def test_a_failed_block_write_loses_only_that_block(self):
+        from unittest import mock
+
+        from wsds.pupyarrow.block_cache import SLOT, drain_writes
+
+        obj = _FakeObject(self.blob)
+        r = self._reader(obj)
+        real_pwrite = os.pwrite
+
+        def flaky(fd, data, off):
+            if off == SLOT and len(data) == SLOT:         # the data write of block 1
+                raise OSError("disk says no")
+            return real_pwrite(fd, data, off)
+
+        with mock.patch("os.pwrite", flaky):
+            self.assertEqual(r.read(0, 3 * SLOT), self.blob[: 3 * SLOT])
+            drain_writes()
+        self.assertEqual(r.block_cache.dropped, 1)
+        r2 = self._reader(obj)
+        r2.read(0, 10), r2.read(2 * SLOT, 10)
+        self.assertEqual(r2.fetches, 0)                   # blocks 0 and 2 were persisted
+        r2.read(SLOT, 10)
+        self.assertEqual(r2.fetches, 1)                   # block 1 was not
+        r.close()
+        r2.close()
+
     def test_read_end_and_size_from_footer(self):
         from wsds.pupyarrow.block_cache import drain_writes
 

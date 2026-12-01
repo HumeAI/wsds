@@ -116,7 +116,7 @@ class FileReader:
             self.cache_hits += 1
             start = offset - self._fwd_start
             return self._fwd_data[start : start + length]
-        actual_length = max(length, BLOCK_SIZE)
+        actual_length = self._pad_length(offset, length, max(length, BLOCK_SIZE))
         t0 = time.monotonic()
         self._fwd_data = self._raw_read(offset, actual_length)
         dt = time.monotonic() - t0
@@ -153,6 +153,12 @@ class FileReader:
             print(f"[IO] read_end reqn={length} n={actual_n} got={len(self._tail_data)} {dt * 1000:.1f}ms")
         start = len(self._tail_data) + offset
         return self._tail_data[start : start + length]
+
+    def _pad_length(self, offset: int, length: int, padded: int) -> int:
+        """How far read() may extend a request of `length` bytes to fill its forward cache
+        (`padded` = max(length, BLOCK_SIZE)). A backend where the padding could cost a network
+        request overrides this (see CachedFileReader)."""
+        return padded
 
     def _raw_read(self, offset: int, length: int) -> bytes:
         """Read length bytes at absolute offset. May return fewer near EOF."""
@@ -509,6 +515,29 @@ class CachedFileReader(FileReader):
         if self._size is None:
             self._size = self.block_cache.object_size(self._mirror_handle())
         return self._size
+
+    def _pad_length(self, offset: int, length: int, padded: int) -> int:
+        """Keep the read-ahead padding inside blocks the mirror already holds.
+
+        A caller may raise BLOCK_SIZE (a training loader uses 512 KB for a slow filesystem). On
+        a mirror warmed for exactly the byte ranges a job will read, a read ending near the end
+        of a warmed run then dragged up to four uncached blocks after it from the backend: 60%
+        of one run's backend requests were this padding. The requested bytes are always read in
+        full; only the speculative tail stops at the first block that is not cached. A read
+        that starts in a cold block keeps the full padding (it is one coalesced request)."""
+        if padded <= length:
+            return padded
+        from .block_cache import SLOT
+
+        m = self._mirror_handle()
+        if not self.block_cache._bit(m, offset // SLOT):
+            return padded
+        end = offset + length
+        pad_end = min(offset + padded, m.size)
+        blk = end // SLOT
+        while blk * SLOT < pad_end and self.block_cache._bit(m, blk):
+            blk += 1
+        return max(length, min(padded, max(end, blk * SLOT) - offset))
 
     def _raw_read(self, offset: int, length: int) -> bytes:
         return self.block_cache.read_range(self._mirror_handle(), offset, length, self._fetch_range)
