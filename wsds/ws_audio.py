@@ -53,6 +53,11 @@ class WSAudioEpisode:
 
     to_bytes = unwrap
 
+    @property
+    def seek_index(self):
+        """The attached ws_seek_index.SeekIndex, or None."""
+        return self._seek_index
+
     def set_seek_index(self, index):
         """Attach a precomputed SeekIndex (see wsds.ws_seek_index) so seeks skip the
         expensive on-open work: `build_packet_index` for mp3/mp2/mp1 (which reads the WHOLE
