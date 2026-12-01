@@ -11,7 +11,7 @@ from pathlib import Path
 
 BLOCK_SIZE = 8192  # 8kB minimum sync read size
 MIN_ASYNC_READ = 4096  # 4kB minimum async read size
-ASYNC_CACHE_MAX_BYTES = int(os.environ.get("WSDS_ASYNC_CACHE_MAX_BYTES", 8 * 1024 * 1024))
+ASYNC_CACHE_MAX_BYTES = 8 * 1024 * 1024
 VERBOSE = False
 
 

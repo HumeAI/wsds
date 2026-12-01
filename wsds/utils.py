@@ -333,7 +333,7 @@ def _validate_shard_chunk(args):
     return [item for sub in results for item in sub]
 
 
-_VALIDATED_MAX = int(os.environ.get("WSDS_VALIDATED_MAX", "256"))
+_VALIDATED_MAX = 256
 
 
 def validate_shards(

@@ -62,9 +62,9 @@ from .pupyarrow.file_reader import FileReader
 ENV = "WSDS_SHARDCACHE"
 FOOT_SZ = FOOTER.size
 
-CONNECT_TIMEOUT = float(os.environ.get("WSDS_SHARDCACHE_CONNECT_TIMEOUT", "1"))
-READ_TIMEOUT = float(os.environ.get("WSDS_SHARDCACHE_READ_TIMEOUT", "10"))
-DOWN_SECONDS = float(os.environ.get("WSDS_SHARDCACHE_DOWN_SECONDS", "30"))
+CONNECT_TIMEOUT = 1.0
+READ_TIMEOUT = 10.0
+DOWN_SECONDS = 30.0
 
 
 def _score(a: str, b: str) -> int:

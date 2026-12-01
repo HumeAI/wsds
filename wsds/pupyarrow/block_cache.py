@@ -36,7 +36,7 @@ SLOT = 128 * 1024
 FOOTER = struct.Struct("<8sQ")  # magic, object_size
 MAGIC = b"WKSPRS1\x00"
 FOOT_SZ = FOOTER.size
-EXT = os.environ.get("WSDS_S3_CACHE_EXT", ".sparse")
+EXT = ".sparse"
 
 
 class _Mirror:
@@ -290,7 +290,7 @@ class BlockCache:
 # ------------------------------------------------------------------------------
 # One write queue and one persister thread for the whole process, started lazily.
 # ------------------------------------------------------------------------------
-_PERSIST_Q = Queue(maxsize=int(os.environ.get("WSDS_BLOCK_PERSIST_QUEUE", "8192")))
+_PERSIST_Q = Queue(maxsize=8192)
 _PERSIST_T = None
 _PERSIST_LOCK = threading.Lock()
 _PERSIST_STOP = threading.Event()

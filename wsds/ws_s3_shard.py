@@ -190,11 +190,6 @@ class WSS3Shard(WSShardInterface):
             self._reader = LocalFileReader(self._local_path)          # tier 1: full local shard
             self._feather = FeatherFile(self._reader)
         else:
-            # WSDS_SKIP_S3=1: refuse ALL S3 access with a ValueError (a training pipeline's
-            # per-sample skip handles it) -- when set we would rather error out than incur S3
-            # latency for shards with no local copy.
-            if os.environ.get("WSDS_SKIP_S3"):
-                raise ValueError(f"S3 access disabled (WSDS_SKIP_S3): s3://{bucket}/{key}")
             if s3_client is None:
                 s3_client = _LazyS3Client()          # built only if a byte actually misses
             root = self._cache.get("root")
