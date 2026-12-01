@@ -247,6 +247,62 @@ class LocalFileReader(FileReader):
             self._fd = None
 
 
+class ObjectUnavailableError(OSError):
+    """A remote object whose reads keep failing: give up on it and move on to other data."""
+
+
+RANGE_TRIES = 3  # attempts per range request, on top of the S3 client's own retry layer
+_RANGE_BACKOFF = (0.5, 2.0, 6.0)  # seconds; doubled when the store asks us to slow down
+BROKEN_TTL = 900.0  # seconds an object stays marked unavailable after its retries ran out
+_TRANSIENT_NAMES = ("Streaming", "IncompleteRead", "Connection", "Protocol", "Timeout", "EndpointConnection",
+                    "SSLError", "ServerDisconnected", "Payload")
+_THROTTLE_CODES = ("SlowDown", "Throttling", "ThrottlingException", "RequestLimitExceeded", "TooManyRequests")
+_SERVER_CODES = ("InternalError", "ServiceUnavailable", "RequestTimeout")
+_broken: dict[tuple[str, str], tuple[float, str]] = {}
+_broken_lock = threading.Lock()
+
+
+def classify_error(err) -> str | None:
+    """"throttled" or "transient" for an error worth retrying a range request on, else None.
+
+    Transient: a dropped or stalled connection (object stores cut streams mid-body now and then)
+    or a 5xx reply. Throttled: the store said to slow down, so the wait before the retry is longer.
+    A missing object or a refused credential is neither."""
+    name = type(err).__name__
+    response = getattr(err, "response", None)
+    if isinstance(response, dict):  # botocore ClientError
+        code = str((response.get("Error") or {}).get("Code", ""))
+        status = int((response.get("ResponseMetadata") or {}).get("HTTPStatusCode", 0) or 0)
+        if code in _THROTTLE_CODES:
+            return "throttled"
+        if status >= 500 or code in _SERVER_CODES:
+            return "transient"
+        return None
+    return "transient" if any(k in name for k in _TRANSIENT_NAMES) else None
+
+
+def mark_broken(bucket: str, key: str, err=None) -> None:
+    with _broken_lock:
+        _broken[(bucket, key)] = (time.time(), f"{type(err).__name__}: {str(err)[:160]}")
+
+
+def check_broken(bucket: str, key: str) -> None:
+    """Raise ObjectUnavailableError if this object's retries ran out within the last BROKEN_TTL
+    seconds. During a partial outage of the store some objects answer 5xx for hours; the segments
+    of an episode are read one after another, so without this each of them waits out the full
+    retry schedule and one such shard stalls a DataLoader worker for minutes. With it, a broken
+    object costs one failed request and every later read of it fails at once."""
+    with _broken_lock:
+        hit = _broken.get((bucket, key))
+        if hit is None:
+            return
+        t, msg = hit
+        if time.time() - t > BROKEN_TTL:
+            del _broken[(bucket, key)]
+            return
+    raise ObjectUnavailableError(f"s3://{bucket}/{key} skipped: failed {time.time() - t:.0f}s ago with {msg}")
+
+
 class S3FileReader(FileReader):
     """FileReader backed by S3 range requests.
 
@@ -265,10 +321,28 @@ class S3FileReader(FileReader):
         self._key = key
 
     async def _get(self, range_header: str) -> bytes:
+        """One range request, retried on dropped connections, 5xx replies and throttling. When the
+        retries run out the object is marked unavailable (see check_broken) and the error is
+        raised as ObjectUnavailableError, an OSError, so a per-sample guard can skip the item."""
+        check_broken(self._bucket, self._key)
         t0 = time.monotonic()
-        resp = await self._client.get_object(Bucket=self._bucket, Key=self._key, Range=range_header)
-        async with resp["Body"] as stream:
-            data = await stream.read()
+        for attempt in range(RANGE_TRIES):
+            try:
+                resp = await self._client.get_object(Bucket=self._bucket, Key=self._key, Range=range_header)
+                async with resp["Body"] as stream:
+                    data = await stream.read()
+                break
+            except Exception as e:
+                kind = classify_error(e)
+                if kind is None:
+                    raise
+                if attempt == RANGE_TRIES - 1:
+                    mark_broken(self._bucket, self._key, e)
+                    raise ObjectUnavailableError(
+                        f"s3://{self._bucket}/{self._key} {range_header} failed after {RANGE_TRIES} tries: "
+                        f"{type(e).__name__}: {str(e)[:120]}"
+                    ) from e
+                await asyncio.sleep(_RANGE_BACKOFF[min(attempt, len(_RANGE_BACKOFF) - 1)] * (2 if kind == "throttled" else 1))
         dt = time.monotonic() - t0
         self.io_time += dt
         self.io_count += 1
@@ -349,29 +423,50 @@ class CachedFileReader(FileReader):
     def _size_fn(self) -> int:
         return int(self._size_fn_impl())
 
+    def _log_miss(self, start: int, nbytes: int) -> None:
+        """WSDS_LOG_MISSES=<path>: append every backend fetch as a line of <path>.<pid>.jsonl, so
+        a production job shows which objects and blocks its cache did not hold."""
+        path = os.environ.get("WSDS_LOG_MISSES")
+        if not path:
+            return
+        try:
+            import json
+
+            with open(f"{path}.{os.getpid()}.jsonl", "a") as f:
+                f.write(json.dumps({"t": time.time(), "key": getattr(self, "_key", self._name),
+                                    "start": start, "n": nbytes}) + "\n")
+        except OSError:
+            pass
+
+    def _retry_delay(self, attempt: int, err: Exception) -> float | None:
+        """Seconds to wait before retrying a backend read that raised `err`, or None to give up.
+        An S3 reader retries its own requests and raises ObjectUnavailableError when they run
+        out, which is final here too; this covers the other backends."""
+        if isinstance(err, ObjectUnavailableError) or classify_error(err) is None:
+            return None
+        if attempt >= self._RETRY_TRIES - 1:
+            raise OSError(f"range fetch failed after {self._RETRY_TRIES} tries ({self._name}): "
+                          f"{type(err).__name__}: {str(err)[:120]}") from err
+        return self._RETRY_BACKOFF[attempt]
+
     def _fetch_range(self, start: int, nbytes: int) -> bytes:
-        """One backend range read, with retries. Object stores drop streams mid-body now and
-        then (IncompleteRead, connection resets); without a retry one such drop killed a
-        DataLoader worker. After the last attempt the error is re-raised as OSError so
-        per-sample guards can skip the item."""
-        last = None
-        for i in range(self._RETRY_TRIES):
+        """One backend range read, with retries; after the last one the error is raised as
+        OSError so a per-sample guard can skip the item."""
+        self._log_miss(start, nbytes)
+        attempt = 0
+        while True:
             try:
                 data = self.inner._raw_read(start, nbytes)
-                self.fetches += 1
-                self.fetch_bytes += len(data)
-                return data
-            except Exception as e:  # botocore/aiohttp streaming + socket errors
-                last = e
-                name = type(e).__name__
-                if not any(k in name for k in ("Streaming", "IncompleteRead", "Connection", "Protocol",
-                                                 "Timeout", "EndpointConnection", "ReadTimeout", "SSLError",
-                                                 "ServerDisconnected", "Payload")):
+                break
+            except Exception as e:
+                delay = self._retry_delay(attempt, e)
+                if delay is None:
                     raise
-                if i < self._RETRY_TRIES - 1:
-                    time.sleep(self._RETRY_BACKOFF[i])
-        raise OSError(f"range fetch failed after {self._RETRY_TRIES} tries ({self._name} "
-                      f"[{start}, {start + nbytes})): {type(last).__name__}: {str(last)[:120]}")
+                time.sleep(delay)
+                attempt += 1
+        self.fetches += 1
+        self.fetch_bytes += len(data)
+        return data
 
     def _get_size(self) -> int:
         if self._size is None:
@@ -411,24 +506,21 @@ class CachedFileReader(FileReader):
 
     # -- async path (FeatherFile.async_record_batch, LazyBuffer.async_*): misses are awaited ----
     async def _async_fetch_range(self, start: int, nbytes: int) -> bytes:
-        last = None
-        for i in range(self._RETRY_TRIES):
+        self._log_miss(start, nbytes)
+        attempt = 0
+        while True:
             try:
                 data = await self.inner._async_read_impl(start, nbytes)
-                self.fetches += 1
-                self.fetch_bytes += len(data)
-                return data
+                break
             except Exception as e:
-                last = e
-                name = type(e).__name__
-                if not any(k in name for k in ("Streaming", "IncompleteRead", "Connection", "Protocol",
-                                                 "Timeout", "EndpointConnection", "ReadTimeout", "SSLError",
-                                                 "ServerDisconnected", "Payload")):
+                delay = self._retry_delay(attempt, e)
+                if delay is None:
                     raise
-                if i < self._RETRY_TRIES - 1:
-                    await asyncio.sleep(self._RETRY_BACKOFF[i])
-        raise OSError(f"range fetch failed after {self._RETRY_TRIES} tries ({self._name} "
-                      f"[{start}, {start + nbytes})): {type(last).__name__}: {str(last)[:120]}")
+                await asyncio.sleep(delay)
+                attempt += 1
+        self.fetches += 1
+        self.fetch_bytes += len(data)
+        return data
 
     async def _async_read_impl(self, offset: int, length: int) -> bytes:
         loop = asyncio.get_running_loop()

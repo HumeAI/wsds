@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Optional, Tuple
 from urllib.parse import urlparse
 
 from . import shardcache
-from .pupyarrow.file_reader import CachedS3FileReader, LocalFileReader, S3FileReader
+from .pupyarrow.file_reader import CachedS3FileReader, LocalFileReader, ObjectUnavailableError, S3FileReader
 from .pupyarrow.pupyarrow import FeatherFile, LazyBinaryArray, LazyStringArray
 from .utils import WSShardMissingError
 from .ws_decode import decode_sample
@@ -47,6 +47,12 @@ def create_s3_client(link=None):
     all S3FileReader instances.
 
     signature_version is pinned to SigV4, which e.g. Backblaze B2 requires.
+
+    Each request is bounded: 15 s to connect and 30 s per read (botocore's defaults are 60 s
+    each), up to 10 attempts with adaptive client-side rate limiting, which is what handles a
+    store that answers "SlowDown". One stuck GET in a DataLoader worker otherwise holds a
+    training rank for minutes, until the other ranks' watchdogs kill the job. Override with
+    WSDS_S3_CONNECT_TIMEOUT, WSDS_S3_READ_TIMEOUT (seconds) and WSDS_S3_MAX_ATTEMPTS.
     """
     from aiobotocore.session import AioSession
     from botocore.config import Config
@@ -83,7 +89,13 @@ def create_s3_client(link=None):
             atexit.register(_close_s3_clients)
             _s3_clients_atexit_pid = pid
 
-        kwargs = {"config": Config(max_pool_connections=50, signature_version="s3v4")}
+        kwargs = {"config": Config(
+            max_pool_connections=50,
+            signature_version="s3v4",
+            connect_timeout=float(os.environ.get("WSDS_S3_CONNECT_TIMEOUT", "15")),
+            read_timeout=float(os.environ.get("WSDS_S3_READ_TIMEOUT", "30")),
+            retries={"max_attempts": int(os.environ.get("WSDS_S3_MAX_ATTEMPTS", "10")), "mode": "adaptive"},
+        )}
         if endpoint_url:
             kwargs["endpoint_url"] = endpoint_url
         for k in ("aws_access_key_id", "aws_secret_access_key", "aws_session_token", "region_name"):
@@ -205,6 +217,8 @@ class WSS3Shard(WSShardInterface):
                 self._reader = S3FileReader(s3_client, bucket, key)
             try:
                 self._feather = FeatherFile(self._reader)
+            except ObjectUnavailableError as err:
+                raise WSShardMissingError(str(err))
             except s3_client.exceptions.ClientError as err:
                 raise WSShardMissingError.from_s3(s3_client, key, bucket, err)
         self.batch_size = int(self._feather.schema.custom_metadata["batch_size"])
@@ -337,7 +351,10 @@ class WSS3Shard(WSShardInterface):
         return self._feather.num_record_batches
 
     def _get_batch(self, index: int):
-        return self._feather.record_batch(index)
+        try:
+            return self._feather.record_batch(index)
+        except ObjectUnavailableError as err:  # the store keeps failing on this shard: skip it
+            raise WSShardMissingError(str(err))
 
     def _shard_name(self) -> str:
         return self._s3_path()

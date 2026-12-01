@@ -248,6 +248,75 @@ def _link(path, dataset_dir, **extra):
     path.write_text(json.dumps(spec))
 
 
+class S3RetryTest(unittest.TestCase):
+    """S3FileReader against a fake client: what is retried, and when an object is given up on."""
+
+    class _Body:
+        def __init__(self, data):
+            self.data = data
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def read(self):
+            return self.data
+
+    class _Client:
+        def __init__(self, failures):
+            self.failures = list(failures)
+            self.calls = 0
+
+        async def get_object(self, Bucket, Key, Range):
+            self.calls += 1
+            if self.failures:
+                raise self.failures.pop(0)
+            return {"Body": S3RetryTest._Body(b"x" * 10)}
+
+    @staticmethod
+    def _client_error(status, code):
+        e = Exception(code)
+        e.response = {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}}
+        return e
+
+    def setUp(self):
+        from unittest import mock
+
+        from wsds.pupyarrow import file_reader
+
+        self.fr = file_reader
+        patches = [mock.patch.object(file_reader, "_RANGE_BACKOFF", (0, 0, 0)), mock.patch.dict(file_reader._broken, clear=True)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_a_dropped_connection_and_a_5xx_are_retried(self):
+        client = self._Client([ConnectionResetError("reset"), self._client_error(503, "ServiceUnavailable")])
+        r = self.fr.S3FileReader(client, "b", "k")
+        self.assertEqual(r._raw_read(0, 10), b"x" * 10)
+        self.assertEqual(client.calls, 3)
+
+    def test_a_missing_object_is_not_retried(self):
+        client = self._Client([self._client_error(404, "NoSuchKey")])
+        with self.assertRaisesRegex(Exception, "NoSuchKey"):
+            self.fr.S3FileReader(client, "b", "k")._raw_read(0, 10)
+        self.assertEqual(client.calls, 1)
+
+    def test_an_object_that_keeps_failing_is_skipped_at_once_afterwards(self):
+        client = self._Client([self._client_error(500, "InternalError")] * 10)
+        r = self.fr.S3FileReader(client, "b", "k")
+        with self.assertRaises(OSError):
+            r._raw_read(0, 10)
+        self.assertEqual(client.calls, self.fr.RANGE_TRIES)
+        with self.assertRaises(self.fr.ObjectUnavailableError):      # a second reader of the same object
+            self.fr.S3FileReader(client, "b", "k")._raw_read(0, 10)
+        self.assertEqual(client.calls, self.fr.RANGE_TRIES)          # ...made no request
+        other = self.fr.S3FileReader(self._Client([]), "b", "other")
+        self.assertEqual(other._raw_read(0, 10), b"x" * 10)          # other objects are unaffected
+
+
 class KeyedColumnShardTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
