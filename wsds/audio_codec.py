@@ -2,8 +2,8 @@
 
 This module contains all audio encoding/decoding logic, separated from the
 data model layer in ws_audio.py. It provides:
-- AudioDecoder: unified decoder with automatic backend selection (humecodec or torchaudio)
-- encode_audio(): multi-backend encoder (humecodec -> torchcodec -> torchaudio)
+- AudioDecoder: sample-accurate crops on top of humecodec's MediaDecoder
+- encode_audio(): encoder on top of humecodec's MediaEncoder
 - HTML audio rendering utility
 """
 
@@ -15,7 +15,7 @@ import numpy as np
 
 
 class AudioDecoder:
-    """Unified audio decoder that works with humecodec or torchaudio backends."""
+    """Decodes time ranges of one audio file through a humecodec MediaDecoder."""
 
     def __init__(self, reader, metadata, sample_rate, in_matroska=False):
         self.reader = reader
@@ -212,13 +212,8 @@ class AudioDecoder:
         over the audio blob); `pts_seconds` are in seconds. Accuracy is
         unchanged — the seek still reads the landing page to position exactly.
 
-        Requires humecodec >= 0.8 (the `add_seek_points` backend method); returns
-        False and no-ops on older builds or the torchcodec backend.
         """
-        fn = getattr(self.reader, "add_seek_points", None)
-        if fn is None:
-            return False
-        fn([int(p) for p in positions], [float(t) for t in pts_seconds])
+        self.reader.add_seek_points([int(p) for p in positions], [float(t) for t in pts_seconds])
         return True
 
     def read_from_start_only(self):
@@ -318,50 +313,6 @@ class AudioDecoder:
                                  [idx.pts_at(k) for k in sel])
 
 
-def _create_reader_humecodec(src, buffer_size):
-    from humecodec import MediaDecoder
-
-    reader = MediaDecoder(src=src, buffer_size=buffer_size)
-    metadata = reader.get_src_stream_info(reader.default_audio_stream)
-    return reader, metadata
-
-
-def _create_reader_torchaudio(src, buffer_size):
-    from torchaudio.io import StreamReader
-
-    reader = StreamReader(src=src, buffer_size=buffer_size)
-    metadata = reader.get_src_stream_info(reader.default_audio_stream)
-    return reader, metadata
-
-
-def _create_decoder_torchcodec(src, sample_rate):
-    """Create a torchcodec-backed decoder that matches the AudioDecoder interface."""
-
-    from torchcodec.decoders import AudioDecoder as TorchcodecDecoder
-
-    # torchcodec accepts bytes but not BytesIO
-    decoder = TorchcodecDecoder(src, sample_rate=sample_rate)
-    metadata = decoder.metadata
-
-    class TorchcodecAdapter:
-        def __init__(self):
-            self.metadata = metadata
-            self.sample_rate = sample_rate if sample_rate is not None else int(metadata.sample_rate)
-
-        def get_samples_played_in_range(self, tstart=0, tend=None):
-            return decoder.get_samples_played_in_range(tstart, tend)
-
-    return TorchcodecAdapter()
-
-
-_STREAMING_BACKENDS = [
-    (_create_reader_humecodec, "humecodec"),
-    (_create_reader_torchaudio, "torchaudio.io"),
-]
-
-_chosen_backend = None
-
-
 def _sniff_matroska(src) -> bool:
     """True if `src` (a seekable file-like) starts with the EBML magic, i.e. is
     a matroska/webm container. humecodec doesn't expose the container format in
@@ -378,40 +329,20 @@ def _sniff_matroska(src) -> bool:
 
 
 def create_decoder(src, sample_rate=None):
-    """Factory: tries humecodec -> torchaudio -> torchcodec, returns a decoder instance.
+    """Open `src` for decoding.
 
     Args:
-        src: A file-like object for audio data.
+        src: A seekable file-like object holding one audio file.
         sample_rate: Optional target sample rate for resampling.
 
     Returns:
-        A decoder with .metadata, .sample_rate, and .get_samples_played_in_range().
+        An AudioDecoder: .metadata, .sample_rate, .get_samples_played_in_range().
     """
-    global _chosen_backend
+    from humecodec import MediaDecoder
 
-    buffer_size = getattr(src, "_optimal_read_size", 128 * 1024)
     in_matroska = _sniff_matroska(src)
-
-    if _chosen_backend is not None:
-        if _chosen_backend == "torchcodec":
-            return _create_decoder_torchcodec(src, sample_rate)
-        reader, metadata = _chosen_backend(src, buffer_size)
-    else:
-        for factory, module in _STREAMING_BACKENDS:
-            try:
-                reader, metadata = factory(src, buffer_size)
-                _chosen_backend = factory
-                break
-            except ImportError:
-                continue
-        else:
-            # Fall back to torchcodec (different API, no streaming reader)
-            try:
-                decoder = _create_decoder_torchcodec(src, sample_rate)
-                _chosen_backend = "torchcodec"
-                return decoder
-            except ImportError:
-                raise ImportError("Neither humecodec, torchaudio, nor torchcodec is installed.")
+    reader = MediaDecoder(src=src, buffer_size=getattr(src, "_optimal_read_size", 128 * 1024))
+    metadata = reader.get_src_stream_info(reader.default_audio_stream)
 
     if sample_rate is None:
         sample_rate = int(metadata.sample_rate)
@@ -428,8 +359,6 @@ def create_decoder(src, sample_rate=None):
 
 def encode_audio(samples, format="mp3", sample_rate=None, bitrate=None) -> bytes:
     """Encode a torch tensor to audio bytes.
-
-    Tries humecodec -> torchcodec -> torchaudio as encoder backends.
 
     >>> from wsds import WSDataset
     >>> audio = WSDataset("librilight/source")[0].get_audio()
@@ -453,31 +382,19 @@ def encode_audio(samples, format="mp3", sample_rate=None, bitrate=None) -> bytes
     if sample_rate is None:
         sample_rate = int(samples.sample_rate)
 
+    from humecodec import CodecConfig, MediaEncoder
+
     out = io.BytesIO()
-    try:
-        from humecodec import MediaEncoder
-
-        waveform = samples.mT.float().contiguous()
-        enc = MediaEncoder(out, format)
-        stream_kwargs = dict(sample_rate=sample_rate, num_channels=waveform.size(1), format="flt")
-        if format in ("ogg", "webm", "mka"):
-            from humecodec import CodecConfig
-
-            stream_kwargs.update(encoder="libopus", encoder_format="flt")
-            if bitrate:
-                stream_kwargs["codec_config"] = CodecConfig(bit_rate=bitrate)
-        enc.add_audio_stream(**stream_kwargs)
-        with enc.open():
-            enc.write_audio_chunk(0, waveform)
-    except ImportError:
-        try:
-            from torchcodec.encoders import AudioEncoder
-
-            AudioEncoder(samples, sample_rate=sample_rate).to_file_like(out, format)
-        except ImportError:
-            import torchaudio
-
-            torchaudio.save(out, samples, sample_rate, format=format)
+    waveform = samples.mT.float().contiguous()
+    enc = MediaEncoder(out, format)
+    stream_kwargs = dict(sample_rate=sample_rate, num_channels=waveform.size(1), format="flt")
+    if format in ("ogg", "webm", "mka"):
+        stream_kwargs.update(encoder="libopus", encoder_format="flt")
+        if bitrate:
+            stream_kwargs["codec_config"] = CodecConfig(bit_rate=bitrate)
+    enc.add_audio_stream(**stream_kwargs)
+    with enc.open():
+        enc.write_audio_chunk(0, waveform)
 
     return out.getvalue()
 

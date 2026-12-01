@@ -1,9 +1,10 @@
+import io
 import shutil
 from pathlib import Path
 
 import numpy as np
+import humecodec
 import torch
-import torchaudio
 import whisper
 from PIL import Image
 
@@ -284,8 +285,19 @@ CSV = """<div id="vote_results"></div>
 </script>"""
 
 
+def _resample(snd, sr, new_sr):
+    """Resample a (channels, time) or (time,) tensor with humecodec (an in-memory WAV round trip)."""
+    if sr == new_sr:
+        return snd
+    buf = io.BytesIO()
+    humecodec.save(buf, snd if snd.ndim == 2 else snd[None], sr, format="wav", encoding="PCM_F", bits_per_sample=32)
+    buf.seek(0)
+    out, _ = humecodec.load(buf, sample_rate=new_sr, format="wav")
+    return out if snd.ndim == 2 else out[0]
+
+
 def mel_img(snd, sr, mel_min=-1, mel_max=2):
-    mel = whisper.log_mel_spectrogram(torchaudio.functional.resample(snd, sr, 16000))
+    mel = whisper.log_mel_spectrogram(_resample(snd, sr, 16000))
     return torch.clamp((mel - mel_min) / (mel_max - mel_min) * 255, 0, 255).numpy().astype(np.uint8)
 
 
@@ -391,7 +403,7 @@ class ConvPlayer:
         self.html.write(HEADER)
 
     def _add_audio(self, snd, sr):
-        torchaudio.save(self.path / "snd.m4a", snd, sr)
+        humecodec.save(self.path / "snd.m4a", snd, sr)
         ticks = ticks_img(self.pixels_per_second * 2)
         self.left.append_img("ticks", ticks, scaley=2, repeat_y=True)
         self.right.append_img("ticks", ticks[::-1], scaley=2, repeat_y=True)

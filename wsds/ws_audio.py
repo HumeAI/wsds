@@ -69,7 +69,7 @@ class WSAudioEpisode:
             # episode the only faithful read is from the start
             d.read_from_start_only()
             return
-        if getattr(index, "sample_clock", None) is not None and hasattr(d, "set_sample_clock"):
+        if index.sample_clock is not None:
             # mp4 whose stts lies: this is the one case where the moov is NOT enough, because the
             # moov is what lies. Reads go by packet (see ws_seek_index.SampleClock) and no pts
             # seeding applies.
@@ -92,18 +92,16 @@ class WSAudioEpisode:
         # seeking is already fast; the index still serves range planning for mp4.
         # Matroska/webm carry cues: seeding them lands seeks 130-880 ms LATE (measured), so
         # they are never seeded either; a measured pts_offset is all vorbis-in-matroska needs.
-        codec = getattr(getattr(d, "metadata", None), "codec", "") or ""
-        if getattr(d, "_in_matroska", False):
+        codec = d.metadata.codec or ""
+        if d._in_matroska:
             # matroska/webm, ANY codec: never seed (cross-checked on webm/opus: a seeded seek
             # landed 880 ms late). The only thing the index contributes is the measured pts
             # offset for undeclared vorbis priming.
-            if getattr(d, "_matroska_vorbis", False) and index.pts_offset is not None and hasattr(d, "set_pts_offset"):
+            if d._matroska_vorbis and index.pts_offset is not None:
                 d.set_pts_offset(index.pts_offset)
         elif codec in ("mp3", "mp2", "mp1"):
-            if hasattr(d, "set_seed_index"):
-                d.set_seed_index(index)
-        elif (codec in ("vorbis", "opus") and hasattr(d, "set_seed_index")
-              and not getattr(d, "_seek_unreliable", False)):
+            d.set_seed_index(index)
+        elif codec in ("vorbis", "opus") and not d._seek_unreliable:
             d.set_seed_index(index)                       # ogg: no container index, seeding replaces bisection
 
     def get_decoder(self, sample_rate=None):
