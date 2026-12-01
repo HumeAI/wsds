@@ -41,7 +41,13 @@ class WSAudioEpisode:
         elif isinstance(self.src, (bytes, bytearray)):
             return self.src
         elif isinstance(self.src, pupyarrow.LazyBuffer):
-            return self.src.read()
+            return self.src.read_range(0, len(self.src))
+        elif hasattr(self.src, "seek") and hasattr(self.src, "read"):  # e.g. pyarrow.BufferReader (local shards)
+            pos = self.src.tell()
+            self.src.seek(0)
+            data = self.src.read()
+            self.src.seek(pos)
+            return bytes(data)
         else:
             raise TypeError(f"Unsupported src type: {type(self.src)}")
 

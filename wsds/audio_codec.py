@@ -176,7 +176,11 @@ class AudioDecoder:
         # timestamp seeks land on real packets (seeded AVIndexEntry / native
         # index) and the demuxer stamps pts from the landing entry.
         if read_from_start:
-            chunk0_pts = 0.0
+            # The stream starts at 0, unless the first chunk says it starts BEFORE 0: after an
+            # earlier seek, a rewind to the start of an Opus stream hands back the pre-skip
+            # samples a fresh decoder discards, stamped with a negative pts (-6.5 ms). Counting
+            # from 0 then returned every such crop 6.5 ms early.
+            chunk0_pts = min(0.0, chunks[0].pts)
         else:
             chunk0_pts = chunks[0].pts
         prefix = round(tstart * self.sample_rate) - round(chunk0_pts * self.sample_rate)
