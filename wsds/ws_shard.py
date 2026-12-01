@@ -1,4 +1,3 @@
-import bisect
 import re
 import typing
 from dataclasses import dataclass
@@ -55,8 +54,6 @@ class WSShardInterface:
     #
     _start = None
     _end = None
-    _row_offsets = None  # cumulative per-batch row offsets, built when batch_size metadata is unreliable
-    _batches_verified = 0  # batches [0, _batches_verified) confirmed to hold exactly batch_size rows
 
     def _num_batches(self) -> int:
         raise NotImplementedError
@@ -67,42 +64,29 @@ class WSShardInterface:
     def _shard_name(self) -> str:
         raise NotImplementedError
 
-    def _batch_row_counts(self) -> list[int]:
-        return [self._get_batch(i).num_rows for i in range(self._num_batches())]
-
     def _locate_batch(self, offset: int):
         """Return the record batch containing row `offset`, setting self._start/_end
         to the batch's row range.
 
-        The `offset // batch_size` arithmetic is only sound when every batch BEFORE
-        the target holds exactly `batch_size` rows — some shards have wrong
-        batch_size metadata or irregular batch sizes, where it would silently
-        return the wrong row. So the fast path is only trusted for batch prefixes
-        this shard object has already verified (sequential reads verify as they
-        go, at no extra cost); anything else falls back to true cumulative row
-        offsets derived from the batch headers themselves.
+        A shard's batches all hold exactly `batch_size` rows, except the last, which
+        may hold fewer; row `offset` is therefore in batch `offset // batch_size` and
+        no other batch needs to be looked at. A batch that breaks this rule means the
+        shard was written wrong (or its `batch_size` metadata is wrong) and has to be
+        rewritten: reading on would return rows from the wrong offset.
         """
-        if self._row_offsets is None:
-            i = offset // self.batch_size
-            n = self._num_batches()
-            if 0 <= i < n and i <= self._batches_verified:
-                batch = self._get_batch(i)
-                if batch.num_rows == self.batch_size or i == n - 1:
-                    if batch.num_rows == self.batch_size:
-                        self._batches_verified = max(self._batches_verified, i + 1)
-                    self._start = i * self.batch_size
-                    self._end = self._start + batch.num_rows
-                    return batch
-            offsets = [0]
-            for num_rows in self._batch_row_counts():
-                offsets.append(offsets[-1] + num_rows)
-            self._row_offsets = offsets
-        if not 0 <= offset < self._row_offsets[-1]:
+        i = offset // self.batch_size
+        n = self._num_batches()
+        if not 0 <= i < n:
             raise IndexError(f"{offset} is out of range for shard {self._shard_name()}")
-        i = bisect.bisect_right(self._row_offsets, offset) - 1
-        self._start = self._row_offsets[i]
-        self._end = self._row_offsets[i + 1]
-        return self._get_batch(i)
+        batch = self._get_batch(i)
+        if batch.num_rows > self.batch_size or (batch.num_rows < self.batch_size and i < n - 1):
+            raise ValueError(
+                f"shard {self._shard_name()} is malformed: batch {i} of {n} has {batch.num_rows} rows "
+                f"but batch_size is {self.batch_size} (only the last batch may be shorter)"
+            )
+        self._start = i * self.batch_size
+        self._end = self._start + batch.num_rows
+        return batch
 
     def get_reader(self) -> FileReader:
         """Return a pupyarrow FileReader for the underlying shard file."""
@@ -150,13 +134,6 @@ class WSShard(WSShardInterface):
 
     def _shard_name(self) -> str:
         return str(self.fname)
-
-    def _batch_row_counts(self) -> list[int]:
-        # use a fresh memory map for the scan: it only faults in batch-header pages,
-        # while the OSFile reader (disable_memory_map) would read whole batches
-        with pa.memory_map(str(self.fname)) as source:
-            reader = pa.RecordBatchFileReader(source)
-            return [reader.get_batch(i).num_rows for i in range(reader.num_record_batches)]
 
     def get_sample(self, column: str, offset: int, raw: bool = False) -> typing.Any:
         if self._data is None or offset < self._start or offset >= self._end:

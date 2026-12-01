@@ -336,19 +336,6 @@ class WSS3Shard(WSShardInterface):
     def _shard_name(self) -> str:
         return self._s3_path()
 
-    def _batch_row_counts(self) -> list[int]:
-        # one concurrent round of header reads instead of a sequential GET per batch
-        import asyncio
-
-        from .pupyarrow.file_reader import _get_io_loop
-
-        async def _fetch():
-            return await asyncio.gather(
-                *(self._feather.async_record_batch(i) for i in range(self._feather.num_record_batches))
-            )
-
-        return [b.num_rows for b in _get_io_loop().run(_fetch())]
-
     def get_sample(self, column: str, offset: int, raw: bool = False) -> typing.Any:
         if self._batch is None or offset < self._start or offset >= self._end:
             self._batch = self._locate_batch(offset)
