@@ -193,23 +193,26 @@ class WSS3Shard(WSShardInterface):
             if s3_client is None:
                 s3_client = _LazyS3Client()          # built only if a byte actually misses
             root = self._cache.get("root")
-            if root:
-                # tier 2: mirror = the shard's own column path, <partition>/<subdir>/<shard>.wsds.sparse
-                name = self._shard_relpath(key, self._cache.get("subdir", "audio"), shard_ref)
-                logdir = self._cache.get("logdir")
+            ring = self._cache.get("ring")
+            name = self._shard_relpath(key, self._cache.get("subdir", "audio"), shard_ref)
 
-                def mirror_reader():
-                    return CachedS3FileReader(s3_client, bucket, key, root, logdir=logdir, name=name)
-
-                # With $WSDS_SHARDCACHE set, the cluster's node-local copies of the mirror are
-                # asked first and this reader only sees what they cannot serve (wsds.shardcache).
-                self._reader = shardcache.wrap(os.path.join(root, name), mirror_reader)
-            else:
+            def remote_reader():
+                if root:
+                    # tier 2: mirror = the shard's own column path, <partition>/<subdir>/<shard>.wsds.sparse
+                    return CachedS3FileReader(s3_client, bucket, key, root, logdir=self._cache.get("logdir"), name=name)
                 # tier 3: cold S3. S3FileReader uses the client inside coroutines on the IO loop,
                 # where a lazy handle cannot be resolved (see _LazyS3Client): resolve it now.
-                if isinstance(s3_client, _LazyS3Client):
-                    s3_client = s3_client._materialise()
-                self._reader = S3FileReader(s3_client, bucket, key)
+                client = s3_client._materialise() if isinstance(s3_client, _LazyS3Client) else s3_client
+                return S3FileReader(client, bucket, key)
+
+            droot = root or self._dataset_root(dataset)
+            if droot:
+                # With a ring (declared by the link, or $WSDS_SHARDCACHE) the cluster's node-local
+                # copies of the mirror are asked first, and the reader above only sees what they
+                # cannot serve (wsds.shardcache). The mirror path names the shard on the nodes.
+                self._reader = shardcache.wrap(os.path.join(droot, name), remote_reader, declared=ring)
+            else:
+                self._reader = remote_reader()
             try:
                 self._feather = FeatherFile(self._reader)
             except ObjectUnavailableError as err:
@@ -245,12 +248,15 @@ class WSS3Shard(WSShardInterface):
             of which anything had ever read.
         """
         subdir = link.get("subdir") or "audio"
+        base = {"subdir": subdir}
+        if link.get("shardcache"):                       # node shard cache, see wsds.shardcache
+            base["ring"] = link["shardcache"]
         if not link.get("cache"):
-            return {"subdir": subdir}                    # block cache off; tier 1 still applies
+            return base                                  # block cache off; tier 1 still applies
         droot = WSS3Shard._dataset_root(dataset)
         if not droot:
-            return {"subdir": subdir}
-        cfg = {"subdir": subdir, "root": droot}
+            return base
+        cfg = {**base, "root": droot}
         if os.path.exists(os.path.join(droot, CACHE_POLICY)):     # opted into eviction
             cfg["logdir"] = os.path.join(droot, subdir, ".access")
         return cfg

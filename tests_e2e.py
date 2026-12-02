@@ -533,6 +533,54 @@ class RemoteAudio(unittest.TestCase):
             self.assertTrue(np.array_equal(ds2[key].get_audio().read_segment(2.0, 4.0, sample_rate=SR).numpy(), want[key]))
         self.assertEqual(len(self.s3.requests), before)
 
+    def test_a_link_that_names_cache_nodes_reads_from_them(self):
+        """`"shardcache"` in the link is all a reader needs: blocks the nodes hold come from the
+        nodes, with the object store and the shared mirror both out of the picture."""
+        from unittest import mock
+
+        from pupyarrow.block_cache import drain_writes
+        from tests import _FakeCacheNode
+        from wsds import shardcache
+
+        ds = self._dataset("ringed", cache=True)
+        want = {}
+        for key in FX["episodes"]:
+            want[key] = ds[key].get_audio().read_segment(2.0, 4.0, sample_rate=SR).numpy()
+        ds.close()
+        drain_writes()
+        root, drive = self.base / "ringed", self.base / "ringed-node"
+        drive.mkdir()
+        node = _FakeCacheNode(str(drive))
+        self.addCleanup(node.stop)
+        ring = {"base": str(root), "port": node.port, "nodes": [{"host": "node-a", "addr": "127.0.0.1"}]}
+        tot = shardcache.populate(shardcache.Ring(ring), shardcache.scan([str(root)]), "node-a", str(drive),
+                                  consume=True, log=lambda *a: None)
+        self.assertEqual(tot["failed"], 0)
+        self.assertFalse(list((root / "audio").glob("*.wsds.sparse")))      # only the node has the blocks now
+
+        link = json.loads((root / "audio.wsds-link").read_text())
+        (root / "audio.wsds-link").write_text(json.dumps({**link, "shardcache": ring}))
+        shardcache._down.clear()
+        before, hits = len(self.s3.requests), shardcache.STATS["hits"]
+        with mock.patch.dict(os.environ):
+            os.environ.pop(shardcache.ENV, None)
+            ds2 = WSDataset(root)
+            for key in FX["episodes"]:
+                self.assertTrue(np.array_equal(ds2[key].get_audio().read_segment(2.0, 4.0, sample_rate=SR).numpy(), want[key]))
+            ds2.close()
+            self.assertEqual(len(self.s3.requests), before)
+            self.assertGreater(shardcache.STATS["hits"], hits)
+
+            # the process-wide switch turns a declared ring off again
+            os.environ[shardcache.ENV] = "off"
+            asked = len(node.requests)
+            ds3 = WSDataset(root)
+            key = next(iter(FX["episodes"]))
+            self.assertTrue(np.array_equal(ds3[key].get_audio().read_segment(2.0, 4.0, sample_rate=SR).numpy(), want[key]))
+            ds3.close()
+            self.assertEqual(len(node.requests), asked)
+            self.assertGreater(len(self.s3.requests), before)
+
     def test_a_full_local_shard_wins_over_the_store(self):
         ds = self._dataset("local", cache=False)
         shutil.copytree(FX["source"] / "audio", self.base / "local" / "audio", dirs_exist_ok=True)

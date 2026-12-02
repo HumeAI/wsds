@@ -25,7 +25,10 @@ the wrapped reader, which persists them to the shared-filesystem mirror as befor
 `populate` run merges them into the node copy. The shared filesystem thus only ever holds what
 has not been merged yet (plus whatever the ring marks `keep_source`).
 
-Switched on by `WSDS_SHARDCACHE=<ring.json>`. The ring file:
+Switched on per dataset by `"shardcache": "<ring.json>"` in the .wsds-link of the remote column
+(next to `bucket`; the value may also be the ring itself), so every reader of the dataset uses the
+nodes without being told. `WSDS_SHARDCACHE=<ring.json>` overrides the declared ring for a whole
+process and `WSDS_SHARDCACHE=off` disables the shard cache. The ring file:
 
     {"port": 8765,
      "base": "/mnt/weka",
@@ -140,20 +143,34 @@ _ring_lock = threading.Lock()
 _ring_cache: dict[str, Ring | None] = {}
 
 
-def active_ring() -> Ring | None:
-    """The ring named by $WSDS_SHARDCACHE, loaded once per process; None when unset or unreadable
-    (a broken ring file must never stop a reader from falling back to what worked before)."""
-    path = os.environ.get(ENV)
-    if not path:
+OFF = ("0", "off", "none")
+
+
+def load_ring(spec) -> Ring | None:
+    """A ring from a ring-file path or an inline ring dict, loaded once per process. None when it
+    cannot be read: a broken ring must never stop a reader from falling back to what worked before."""
+    if not spec:
         return None
+    key = spec if isinstance(spec, str) else json.dumps(spec, sort_keys=True)
     with _ring_lock:
-        if path not in _ring_cache:
+        if key not in _ring_cache:
             try:
-                _ring_cache[path] = Ring.load(path)
-            except (OSError, ValueError, KeyError) as e:
-                print(f"[wsds shardcache] ignoring {ENV}={path}: {type(e).__name__}: {e}", file=sys.stderr)
-                _ring_cache[path] = None
-        return _ring_cache[path]
+                _ring_cache[key] = Ring.load(spec) if isinstance(spec, str) else Ring(spec)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                what = spec if isinstance(spec, str) else "inline ring"
+                print(f"[wsds shardcache] ignoring {what}: {type(e).__name__}: {e}", file=sys.stderr)
+                _ring_cache[key] = None
+        return _ring_cache[key]
+
+
+def active_ring(declared=None) -> Ring | None:
+    """The ring a reader should use. A dataset declares one with `"shardcache"` in its .wsds-link
+    (a ring-file path, or the ring itself). $WSDS_SHARDCACHE overrides that for the whole process:
+    a ring-file path replaces every declared ring, `off` disables the shard cache."""
+    env = os.environ.get(ENV)
+    if env:
+        return None if env.lower() in OFF else load_ring(env)
+    return load_ring(declared)
 
 
 # ------------------------------------------------------------------------------ client
@@ -282,10 +299,11 @@ class ShardCacheReader(FileReader):
                 pass
 
 
-def wrap(mirror_path: str, fallback_factory):
-    """`fallback_factory()` behind the shard cache when a ring is active and the mirror path lies
-    under its base; otherwise just `fallback_factory()`. The one call site is WSS3Shard."""
-    ring = active_ring()
+def wrap(mirror_path: str, fallback_factory, declared=None):
+    """`fallback_factory()` behind the shard cache when a ring is active (see `active_ring`) and the
+    mirror path lies under its base; otherwise just `fallback_factory()`. The one call site is
+    WSS3Shard, which passes the ring its .wsds-link declares."""
+    ring = active_ring(declared)
     name = ring.name_for(mirror_path) if ring is not None else None
     if name is None:
         return fallback_factory()
