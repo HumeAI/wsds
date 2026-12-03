@@ -15,6 +15,7 @@ from .utils import (
     list_all_columns,
     list_all_shards,
     parse_key,
+    preload_shard,
     scan_ipc,
     validate_shards,
 )
@@ -463,9 +464,13 @@ class WSDataset:
         missing = defaultdict(list)
         for shard_ref, shard_ok in verified_shard_list:
             col_merge = []
+            # A shard that failed validation is missing (or has a broken file in) at least one column dir. Decide per column
+            # dir: only those become NULL, so a column that exists on part of the dataset (e.g. on the partitions of one
+            # language) does not blank the other columns of every shard that lacks it.
+            dir_ok = {cd: shard_ok or preload_shard(self.get_shard_path(cd, shard_ref)) for cd in column_dirs}
             for column_dir, fields in column_dirs.items():
                 shard_path = self.get_shard_path(column_dir, shard_ref)
-                if shard_ok:
+                if dir_ok[column_dir]:
                     df = scan_ipc(
                         shard_path,
                         glob=False,
