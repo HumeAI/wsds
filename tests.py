@@ -171,6 +171,23 @@ class KeyedColumnShardTest(unittest.TestCase):
         self.assertEqual(rows["A-k5"], (True, "mp3A-k5"))
         self.assertEqual(len(rows), 6)
 
+    def test_sql_select_nulls_only_the_missing_column_dirs(self):
+        """Column dirs that exist on different shards (per-language columns on a multilingual pool): a shard keeps the
+        columns it has. (Used to blank every column of a shard missing any of them, or fail when no shard had all.)"""
+        ds_dir = self.root / "pool"
+        for i, shard in enumerate(("c0", "c1", "c2")):
+            _write_shard(ds_dir / "meta" / f"{shard}.wsds", self.keys[2 * i:2 * i + 2], note=lambda k: f"note-{k}")
+        _write_shard(ds_dir / "xa" / "c0.wsds", self.keys[0:2], _duration=False, a=lambda k: f"a-{k}")
+        _write_shard(ds_dir / "xb" / "c1.wsds", self.keys[2:4], _duration=False, b=lambda k: f"b-{k}")
+        _index(ds_dir)
+        df = wsds.WSDataset(ds_dir).sql_select("note", "a", "b", shard_subsample=1)
+        rows = {n: (a, b) for n, a, b in zip(df["note"], df["a"], df["b"])}
+        self.assertEqual(rows, {
+            "note-k0": ("a-k0", None), "note-k1": ("a-k1", None),
+            "note-k2": (None, "b-k2"), "note-k3": (None, "b-k3"),
+            "note-k4": (None, None), "note-k5": (None, None),
+        })
+
     def test_legacy_single_column_link(self):
         self._catalog("catalog", "A")
         derived = self.root / "derived"
