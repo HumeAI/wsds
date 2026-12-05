@@ -84,6 +84,22 @@ class WSSample:
     def get(self, field: str, default=None):
         return self[field] if field in self else default
 
+    def to_dict(self, strip_prefix: bool = False) -> dict:
+        """Return a plain dict of sample fields, optionally stripping column-dir prefixes."""
+        if not strip_prefix:
+            return {k: self[k] for k in self.keys()}
+        out = {}
+        seen_sources = {}
+        for k in self.keys():
+            short = k.split(".", 1)[1] if "." in k else k
+            if short in out:
+                raise ValueError(
+                    f"Field name collision for {short!r} between {seen_sources[short]!r} and {k!r}"
+                )
+            seen_sources[short] = k
+            out[short] = self[k]
+        return out
+
     def __contains__(self, field):
         return field in self.overrides or field in self.dataset.fields.keys()
 
