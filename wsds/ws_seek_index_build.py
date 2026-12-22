@@ -15,7 +15,8 @@ FLAG_PROBE_FAILED -- the accuracy gate consumers honour (SeekIndex.usable).
 `index_shard(reader, out_path)` works over any pupyarrow FileReader (a local .wsds, a block
 cache mirror, an S3 object) and writes the index shard with the same keys and row order as
 the audio shard, so it can sit next to it as a sibling column dir. Rows that cannot be
-indexed (null blob, tiny blob, bytes not present in a mirror, decode failure) get EMPTY_INDEX.
+indexed (null blob, bytes not present in a mirror, decode failure) get EMPTY_INDEX; a tiny blob gets a
+locator-only row (byte range, no seek points).
 
 CLI: `wsds build-seek-index <dataset> [--audio_col audio] [--num_workers N] [--probe_share 10]`
 """
@@ -803,7 +804,9 @@ def verify_sample_clock(src, row, fracs=(0.25, 0.5, 0.75), win=1.0):
 def index_row(lb, key, audio_type=None, probe_share=PROBE_SHARE, stats=None, min_blob_bytes=SLOT, resolution=SLOT):
     """Index one blob (a pupyarrow LazyBuffer over the audio shard) -> index row dict.
     mp4 by moov, everything else by scan; probed when `probe_due(key)`. Blobs under
-    `min_blob_bytes` (default: one cache block) get EMPTY_INDEX: nothing to seek within.
+    `min_blob_bytes` (default: one cache block) get a LOCATOR-ONLY row: nothing to seek within,
+    so no seek points, but audio_offset / audio_length are set and a reader fetches the whole blob
+    by that range without opening the shard's Arrow metadata (SeekIndex.locate, 2026-12-22).
     `resolution`: minimum byte spacing of seek points (default: one cache block)."""
     stats = stats if stats is not None else {}
     atype = (audio_type or "").lower()
@@ -811,7 +814,9 @@ def index_row(lb, key, audio_type=None, probe_share=PROBE_SHARE, stats=None, min
     blob = None
     if lb.length < min_blob_bytes:
         stats["tiny"] = stats.get("tiny", 0) + 1
-        return dict(EMPTY_INDEX)
+        if lb.length <= 0:
+            return dict(EMPTY_INDEX)
+        return {**EMPTY_INDEX, "audio_offset": int(lb.offset), "audio_length": int(lb.length)}
     if atype in MOOV_TYPES or (atype not in SCAN_TYPES and lb.read_range(4, 8) == b"ftyp"):
         idx = build_index_for_mp4(lb, lb.offset, lb.length, resolution)
         if idx is not None:

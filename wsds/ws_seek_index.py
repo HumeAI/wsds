@@ -123,6 +123,21 @@ class SeekIndex:
             _sample_clock(struct_scalar, _opt),
         )
 
+    @staticmethod
+    def locate(struct_scalar) -> "tuple[int, int] | None":
+        """(audio_offset, audio_length) of the row's blob in its shard file, or None when the row
+        does not say. Also answers for LOCATOR-ONLY rows (blobs under one cache block: no seek
+        points, so from_struct returns None), which is how a reader fetches a small blob whole
+        without the shard's footer and record-batch metadata."""
+        try:
+            length = struct_scalar["audio_length"].as_py()
+            offset = struct_scalar["audio_offset"].as_py()
+        except (KeyError, TypeError):
+            return None
+        if not length or offset is None:
+            return None
+        return int(offset), int(length)
+
     # ---- the gate ----
     @property
     def probed(self) -> bool:

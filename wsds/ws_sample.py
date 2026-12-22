@@ -4,8 +4,18 @@ from typing import TYPE_CHECKING
 from .utils import WSShardMissingError, validate_shards
 from .ws_decode import get_audio as _get_audio
 
+
 if TYPE_CHECKING:
     from .ws_dataset import WSDataset
+
+
+class _Locator:
+    """A blob's byte range without seek points (see SeekIndex.locate)."""
+
+    __slots__ = ("audio_offset", "audio_length")
+
+    def __init__(self, audio_offset, audio_length):
+        self.audio_offset, self.audio_length = audio_offset, audio_length
 
 
 @dataclass(frozen=True)
@@ -19,19 +29,104 @@ class WSSample:
     _reference_key: list = field(default_factory=list, repr=False, compare=False)
 
     def get_audio(self, audio_columns=None):
-        audio = _get_audio(self, audio_columns)
         # First-class seek index: when the dataset carries a sibling `<audio-col>.wsds_seek_index`
         # column, attach it so every consumer gets fast, accurate seeks without extra plumbing.
         # The attach is zero-copy views + a few scalars once per episode open.
-        for index_field in self.dataset.fields:
-            if index_field.endswith(".wsds_seek_index"):
-                ep = getattr(audio, "episode", audio)   # WSAudioSegment wraps the episode
-                if hasattr(ep, "set_seek_index"):
+        # Audio that lives in another dataset (a key lookup, see WSKeyedColumnShard) is read BY that
+        # dataset, with the seek index that sits next to the audio there. A seek index is only ever
+        # used together with the audio of its own dataset: its offsets are byte positions in those
+        # shards, and an index kept anywhere else goes stale when the shards are rewritten.
+        # (linked-audio-strict, written 2026-12-07 with the delivery-index unification, applied 2026-12-22.)
+        linked = self._linked_audio_sample(audio_columns)
+        if linked is not None:
+            return linked.get_audio(audio_columns)
+        index_field = next((f for f in self.dataset.fields if f.endswith(".wsds_seek_index")), None)
+        index, have_index = None, False
+        if index_field is not None:
+            # The index names the blob's byte range in the shard file: with one, that range is THE way
+            # the audio is read, and the audio shard's footer and batch metadata are never opened
+            # (see WSS3Shard.blob). Shards that cannot serve a raw range (local mmap) take the row path.
+            index, have_index = self.get_seek_index(index_field), True
+            if index is not None and int(getattr(index, "audio_length", 0) or 0) > 0:
+                audio = self._audio_by_index(index, audio_columns)
+                if audio is not None:
+                    audio.set_seek_index(index)
+                    return audio
+            elif index is None:
+                # A locator-only row (a blob under one cache block): no seek points, but the byte
+                # range is known, so the blob is still read by range and not through Arrow metadata.
+                where = self._audio_locator(index_field)
+                if where is not None:
+                    audio = self._audio_by_index(_Locator(*where), audio_columns)
+                    if audio is not None:
+                        return audio
+        audio = _get_audio(self, audio_columns)
+        if index_field is not None:
+            ep = getattr(audio, "episode", audio)   # WSAudioSegment wraps the episode
+            if hasattr(ep, "set_seek_index") and getattr(ep, "seek_index", None) is None:
+                if not have_index:
                     index = self.get_seek_index(index_field)
-                    if index is not None:
-                        ep.set_seek_index(index)
-                break
+                if index is not None:
+                    ep.set_seek_index(index)
         return audio
+
+    def _linked_audio_sample(self, audio_columns=None):
+        """The linked dataset's sample when this sample's audio column is a key lookup into another
+        dataset, else None."""
+        from .ws_decode import AUDIO_FILE_KEYS
+
+        for col in audio_columns or AUDIO_FILE_KEYS:
+            if col in self.overrides or col not in self.dataset.fields:
+                continue
+            for column_dir, _column in self.dataset.fields[col]:
+                try:
+                    shard = self.dataset.get_shard(column_dir, self.shard_ref)
+                except WSShardMissingError:
+                    continue
+                linked = getattr(shard, "linked_sample", None)
+                return linked(self.offset) if linked is not None else None
+            return None
+        return None
+
+    def _audio_by_index(self, index, audio_columns=None):
+        """The audio episode read by the byte range in `index`, or None when the audio column's
+        shard cannot serve a raw byte range (a local shard, a proxy shard): the caller then takes
+        the ordinary path."""
+        from .ws_decode import AUDIO_FILE_KEYS
+
+        for col in audio_columns or AUDIO_FILE_KEYS:
+            if col not in self.dataset.fields:
+                continue
+            for column_dir, column in self.dataset.fields[col]:
+                try:
+                    shard = self.dataset.get_shard(column_dir, self.shard_ref)
+                except WSShardMissingError:
+                    continue
+                linked = getattr(shard, "linked_sample", None)
+                if linked is not None:
+                    # A keyed link (WSKeyedColumnShard): the blob lives in the linked dataset's shard, and
+                    # the index's byte range is a range of THAT file. Before 2026-12-22 a keyed link had
+                    # no blob(), so all of its audio took the row path and parsed Arrow metadata per
+                    # episode; that is the path that met unreadable metadata in training.
+                    try:
+                        return linked(self.offset)._audio_by_index(index, [column])
+                    except WSShardMissingError:
+                        return None
+                blob = getattr(shard, "blob", None)
+                if blob is None:
+                    return None
+                return blob(column, index.audio_offset, index.audio_length)
+            return None
+        return None
+
+    def _audio_locator(self, field="audio.wsds_seek_index"):
+        """(offset, length) of this sample's audio blob from the index column, or None."""
+        from .ws_seek_index import SeekIndex
+
+        try:
+            return SeekIndex.locate(self.get_raw(field))
+        except Exception:
+            return None
 
     def get_seek_index(self, field="audio.wsds_seek_index"):
         """This sample's audio SeekIndex (see wsds.ws_seek_index), or None when the column is
@@ -39,6 +134,9 @@ class WSSample:
         from .ws_seek_index import SeekIndex
 
         try:
+            linked = self._linked_audio_sample()
+            if linked is not None:                   # the index lives with the audio, see get_audio
+                return linked.get_seek_index(field)
             return SeekIndex.from_struct(self.get_raw(field))
         except Exception:
             return None

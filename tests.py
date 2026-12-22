@@ -636,6 +636,40 @@ class SeekIndexBuildTest(SeekAccuracyTest):
                 want = full.numpy()[0][round(21.3 * sr):round(24.1 * sr)]
                 self.assertLessEqual(abs(self._lag(want, seg, sr)), 1, f)
 
+    def test_small_blob_gets_a_locator_only_row(self):
+        """A blob under one cache block has nothing to seek within, but its row still names the
+        byte range, so a reader can fetch it whole without the shard's Arrow metadata."""
+        import pyarrow.ipc as ipc
+
+        from wsds.ws_seek_index import SeekIndex
+        from wsds.ws_seek_index_build import index_shard
+
+        fmts = [f for f in ("mp3", "ogg", "mp4") if f in self.encoded and len(self.encoded[f]) < 128 * 1024]
+        if not fmts:
+            self.skipTest("no small encoded blobs")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ds"
+            (root / "audio").mkdir(parents=True)
+            shard = root / "audio" / "s0.wsds"
+            with ws_sink.WSSink(str(shard), compression=None) as sink:
+                for f in fmts:
+                    sink.write({"__key__": f"ep-{f}", "audio": self.encoded[f], "audio_type": f, "load_duration": self.DUR})
+            out = root / "audio.wsds_seek_index" / "s0.wsds"
+            st = index_shard(str(shard), str(out))                     # default: tiny below one block
+            self.assertEqual(st["tiny"], len(fmts))
+            raw = shard.read_bytes()
+            col = ipc.open_file(str(out)).read_all()["audio.wsds_seek_index"]
+            for f, row in zip(fmts, col):
+                self.assertEqual(len(row["seek_pos"].values), 0, f)
+                self.assertIsNone(SeekIndex.from_struct(row), f)        # older readers: the row path
+                off, n = SeekIndex.locate(row)
+                self.assertEqual(raw[off:off + n], self.encoded[f], f)
+            _index(root)
+            ds = wsds.WSDataset(root)
+            smp = ds[f"ep-{fmts[0]}"]
+            self.assertEqual(smp._audio_locator(), SeekIndex.locate(col[0]))
+            self.assertGreater(smp.get_audio().read_segment(0, None).numpy().shape[-1], 0)   # local shard: row path
+
     # the inherited accuracy tests are not re-run here
     test_mp3 = test_ogg_opus = test_mp4_aac = test_failed_probe_reads_from_the_start = None
 

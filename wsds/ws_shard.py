@@ -361,13 +361,20 @@ class WSKeyedColumnShard(WSShardInterface):
     def from_link(cls, link, dataset, shard_ref):
         return cls(shard_ref, dataset.get_linked_dataset(link["dataset_dir"]), dataset)
 
+    def linked_sample(self, offset, key=None):
+        """The linked dataset's sample for the row at `offset` of this shard (looked up by key)."""
+        if key is None:
+            key = WSSample(self.derived_dataset, self.shard_ref, offset)["__key__"]
+        sample = self.linked_dataset[key]
+        if sample is None:
+            raise WSShardMissingError(f"key {key!r} not found in linked dataset {self.linked_dataset.dataset_root}")
+        return sample
+
     def get_sample(self, column, offset, raw: bool = False):
         key = WSSample(self.derived_dataset, self.shard_ref, offset)["__key__"]
         if column == "__key__":
             return key
-        sample = self.linked_dataset[key]
-        if sample is None:
-            raise WSShardMissingError(f"key {key!r} not found in linked dataset {self.linked_dataset.dataset_root}")
+        sample = self.linked_sample(offset, key)
         return sample.get_raw(column) if raw else sample[column]
 
 

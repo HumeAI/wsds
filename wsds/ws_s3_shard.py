@@ -1,6 +1,7 @@
 import atexit
 import os
 import re
+import struct
 import threading
 import typing
 from typing import TYPE_CHECKING, Optional, Tuple
@@ -8,8 +9,8 @@ from urllib.parse import urlparse
 
 from . import shardcache
 from pupyarrow.file_reader import CachedS3FileReader, LocalFileReader, ObjectUnavailableError, S3FileReader
-from pupyarrow.reader import FeatherFile, LazyBinaryArray, LazyStringArray
-from .utils import WSShardMissingError
+from pupyarrow.reader import FeatherFile, LazyBinaryArray, LazyBuffer, LazyStringArray
+from .utils import WSShardCorruptedError, WSShardMissingError
 from .ws_decode import decode_sample
 from .ws_shard import WSShardInterface
 
@@ -213,16 +214,66 @@ class WSS3Shard(WSShardInterface):
                 self._reader = shardcache.wrap(os.path.join(droot, name), remote_reader, declared=ring)
             else:
                 self._reader = remote_reader()
-            try:
-                self._feather = FeatherFile(self._reader)
-            except ObjectUnavailableError as err:
-                raise WSShardMissingError(str(err))
-            except s3_client.exceptions.ClientError as err:
-                raise WSShardMissingError.from_s3(s3_client, key, bucket, err)
-        self.batch_size = int(self._feather.schema.custom_metadata["batch_size"])
+            # The footer of a remote shard is NOT read here: it is opened by the first access that needs
+            # a row (see _feather). Audio with a seek index never needs one: WSSample.get_audio reads the
+            # blob by the byte range the index gives (blob()). 2026-12-03: on B2 the per-shard metadata
+            # requests were most of the requests that hung past an 8 s deadline in a training loader.
+            self._s3_client = s3_client
 
         # cache
         self._batch = None
+
+    def _open_feather(self):
+        s3_client = getattr(self, "_s3_client", None)
+        try:
+            self._feather_obj = FeatherFile(self._reader)
+        except ObjectUnavailableError as err:
+            raise WSShardMissingError(str(err))
+        except struct.error as err:                    # the footer is not a flatbuffer, see _get_batch
+            raise WSShardCorruptedError(f"{self._s3_path()}: unreadable footer ({err})")
+        except Exception as err:
+            if s3_client is not None and isinstance(err, s3_client.exceptions.ClientError):
+                raise WSShardMissingError.from_s3(s3_client, self.key, self.bucket, err)
+            raise
+        return self._feather_obj
+
+    @property
+    def _feather(self):
+        """The shard's Arrow file (footer parsed). A remote shard opens it only when something asks
+        for a row, not when the shard object is made."""
+        f = getattr(self, "_feather_obj", None)
+        if f is None and getattr(self, "_reader", None) is not None:
+            f = self._open_feather()
+        return f
+
+    @_feather.setter
+    def _feather(self, value):
+        self._feather_obj = value
+
+    @property
+    def batch_size(self):
+        b = getattr(self, "_batch_size", None)
+        if b is None:
+            b = self._batch_size = int(self._feather.schema.custom_metadata["batch_size"])
+        return b
+
+    def blob(self, column: str, offset: int, length: int):
+        """The value of a binary column given its ABSOLUTE byte range in the shard file (what a seek
+        index stores as audio_offset / audio_length), decoded like get_sample would. Reads no footer
+        and no batch metadata: the range goes straight to the shard's reader."""
+        lb = LazyBuffer(self._reader, int(offset), int(length))
+        lb._optimal_read_size = 2 * 1024 * 1024
+        # The range is trusted only if it starts like an audio file. Two cases seen 2026-12-03 where it does not, both of which
+        # opened as garbage and were skipped by the loader: shards written with Arrow buffer compression (the 2026-03 zh
+        # deliveries: 8-byte length + zstd frame at the offset), and an index whose offsets do not match the remote copy of
+        # the shard (delivery-2025_podcasts ja). None sends the caller to the row path, which reads the shard's own metadata.
+        h = bytes(lb.read_range(0, min(16, int(length))))
+        known = (h[:3] == b"ID3" or (len(h) > 1 and h[0] == 0xFF and h[1] & 0xE0 == 0xE0) or h[4:8] == b"ftyp"
+                 or h[:4] in (b"OggS", b"fLaC", b"RIFF", b"FORM", b"\x1a\x45\xdf\xa3"))
+        if not known:
+            return None
+        return decode_sample(column, lb)
+
 
     @staticmethod
     def _resolve_cache(link, dataset):
@@ -251,8 +302,10 @@ class WSS3Shard(WSShardInterface):
         base = {"subdir": subdir}
         if link.get("shardcache"):                       # node shard cache, see wsds.shardcache
             base["ring"] = link["shardcache"]
-        if not link.get("cache"):
-            return base                                  # block cache off; tier 1 still applies
+        if not link.get("cache") or os.environ.get("WSDS_S3_BLOCK_CACHE") == "0":
+            # block cache off; tier 1 still applies. WSDS_S3_BLOCK_CACHE=0 overrides the link (2026-12-03: machines whose local
+            # disk is far smaller than the data, e.g. a rented cluster: the mirrors filled a 2 TB disk in 3 h and killed the run)
+            return base
         droot = WSS3Shard._dataset_root(dataset)
         if not droot:
             return base
@@ -356,6 +409,12 @@ class WSS3Shard(WSShardInterface):
             return self._feather.record_batch(index)
         except ObjectUnavailableError as err:  # the store keeps failing on this shard: skip it
             raise WSShardMissingError(str(err))
+        except struct.error as err:
+            # The batch's metadata message is not a flatbuffer: the bytes read for it are wrong (a bad
+            # block in a cache mirror, or a damaged object). 2026-12-22: this reached a training loader
+            # as a bare struct.error, which nothing there treats as "skip this shard", and took a rank
+            # down four times in one night.
+            raise WSShardCorruptedError(f"{self._s3_path()}: record batch {index} has unreadable metadata ({err})")
 
     def _shard_name(self) -> str:
         return self._s3_path()
