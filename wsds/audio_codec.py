@@ -270,7 +270,13 @@ class AudioDecoder:
                 continue
             empty_pops = 0
             if landed is None:
-                landed = clk.true_samples(clk.packet_of_pts(chunk.pts))      # native samples
+                # A resampled reader reports the chunk's pts on the OUTPUT rate's grid, which can fall
+                # a few tens of microseconds short of the packet's own pts (measured 0.6-27 us at
+                # 16 and 24 kHz). Without a tolerance the chunk is then credited to the PREVIOUS
+                # packet and the crop comes out exactly one frame late (21-46 ms; 2026-12-22). One
+                # output tick covers the rounding and is far below a packet (>= 20 ms).
+                tol = 0.0 if out_sr == sr else min(1.0 / out_sr, 0.25 * clk.frame / sr)
+                landed = clk.true_samples(clk.packet_of_pts(chunk.pts + tol))      # native samples
                 if landed > s0:
                     raise ValueError(f"sample-clock seek landed at {landed} > target {s0} "
                                      f"(codec={self.metadata.codec})")

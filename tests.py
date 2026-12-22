@@ -1041,5 +1041,55 @@ class LocateBatchTest(unittest.TestCase):
             shard._locate_batch(4)
 
 
+class SampleClockResampledReadTest(unittest.TestCase):
+    """A resampled reader reports a chunk's pts on the output rate's grid: a few tens of microseconds
+    short of the packet's own pts must not credit the chunk to the previous packet (which made
+    sample-clock reads exactly one frame late at 16 kHz: 21-46 ms on 0.5% of m4a reads, 2026-12-22)."""
+
+    def _read(self, short_by, out_sr):
+        import types
+
+        import torch
+
+        from wsds.audio_codec import AudioDecoder
+        from wsds.ws_seek_index import SampleClock
+
+        sr = 44100
+        clk = SampleClock(counts=[5000], deltas=[1024], timescale=sr, media_time=0, frame=1024, first=1024, p0=0)
+
+        class Chunk:
+            def __init__(self, x, pts):
+                self._elem, self.pts, self.shape = x, pts, x.shape
+
+        class Reader:
+            def seek(self, t, mode):
+                self.k = clk.packet_of_pts(t)
+                self.sent = False
+
+            def fill_buffer(self):
+                return 1 if self.sent else 0
+
+            def pop_chunks(self):
+                if self.sent:
+                    return (None,)
+                self.sent = True
+                start = clk.true_samples(self.k) / sr          # the chunk really starts at packet k
+                n = out_sr * 3
+                x = (start + torch.arange(n, dtype=torch.float64) / out_sr).reshape(n, 1)   # value = its own time
+                return (Chunk(x, float(clk.pres[self.k]) - short_by),)
+
+        dec = AudioDecoder.__new__(AudioDecoder)
+        dec.reader, dec.metadata, dec.sample_rate, dec._sample_clock = Reader(), types.SimpleNamespace(sample_rate=sr, codec="aac"), out_sr, clk
+        return float(dec._read_on_sample_clock(10.0, 10.5, 0.25)[0, 0])
+
+    def test_resampled_pts_just_short_of_the_packet_lands_on_that_packet(self):
+        for short_by in (0.6e-6, 27e-6):
+            self.assertAlmostEqual(self._read(short_by, 16000), 10.0, delta=1e-3)
+            self.assertAlmostEqual(self._read(short_by, 24000), 10.0, delta=1e-3)
+
+    def test_native_rate_read_is_unchanged(self):
+        self.assertAlmostEqual(self._read(0.0, 44100), 10.0, delta=1e-3)
+
+
 if __name__ == "__main__":
     unittest.main()
