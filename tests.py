@@ -670,6 +670,30 @@ class SeekIndexBuildTest(SeekAccuracyTest):
             self.assertEqual(smp._audio_locator(), SeekIndex.locate(col[0]))
             self.assertGreater(smp.get_audio().read_segment(0, None).numpy().shape[-1], 0)   # local shard: row path
 
+    def test_a_wrong_audio_type_label_does_not_change_the_row(self):
+        """The builder goes by the file's first bytes: an mp4 labelled mp3 (and an mp3 labelled m4a)
+        gets the row its real container gets."""
+        import pyarrow.ipc as ipc
+
+        from wsds.ws_seek_index_build import index_shard
+
+        if not {"mp3", "mp4"} <= set(self.encoded):
+            self.skipTest("no encoders")
+        rows, stats = {}, {}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, labels in (("right", {"mp4": "m4a", "mp3": "mp3"}), ("wrong", {"mp4": "mp3", "mp3": "m4a"})):
+                shard = Path(tmp) / name / "audio" / "s0.wsds"
+                shard.parent.mkdir(parents=True)
+                with ws_sink.WSSink(str(shard), compression=None) as sink:
+                    for f in ("mp4", "mp3"):
+                        sink.write({"__key__": f"ep-{f}", "audio": self.encoded[f], "audio_type": labels[f], "load_duration": self.DUR})
+                out = Path(tmp) / name / "idx.wsds"
+                stats[name] = index_shard(str(shard), str(out), probe_share=1, min_blob_bytes=0, resolution=16 * 1024)
+                rows[name] = ipc.open_file(str(out)).read_all()["audio.wsds_seek_index"].to_pylist()
+        self.assertEqual((stats["wrong"].get("mp4"), stats["wrong"].get("scan")), (1, 1))
+        self.assertEqual((stats["right"].get("mp4"), stats["right"].get("scan")), (1, 1))
+        self.assertEqual(rows["wrong"], rows["right"])
+
     # the inherited accuracy tests are not re-run here
     test_mp3 = test_ogg_opus = test_mp4_aac = test_failed_probe_reads_from_the_start = None
 

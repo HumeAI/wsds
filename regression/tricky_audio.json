@@ -1,0 +1,6484 @@
+{
+ "about": "Audio that has tripped the wsds reader or its seek indexes, found 2026-12-07..23 while moving balanced-500k / jazh-100k / local20-500k onto the delivery-index catalogue. Ids only: datasets live under /mnt/weka/data-wsds (root below); no credentials here.",
+ "root": "/mnt/weka/data-wsds",
+ "how_to_check": "For a case: ds = WSDataset(root + '/' + source); read [t_start, t_start+duration] of the segment `key` (segment keys end in _NNN; the episode key is the part before it and t_start is in episode time) at 16000 and 24000 Hz and at the native rate; compare with the same span cut from a decode of the whole file from the start (mono = mean over channels). off_ms = lag of the read against that reference. expect_off_ms is what a correct reader gives; null = known unexplained offset, see note. Method and raw numbers: data-ops experiments/2026-12-07-delivery-index-unify/rollout-2026-12-22/seek-accuracy (audit.py, truth.py, rebuild.py, rates.py).",
+ "cases": [
+  {
+   "category": "webm_21ms_early_with_or_without_index",
+   "key": "5c245242-c718-40ae-8be2-1ad6618d7797_017",
+   "t_start": 6.83,
+   "duration": 2.0,
+   "audio_type_label": "webm",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-06242026/it_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -21.0,
+    "no_index_off_ms": -21.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": null,
+   "note": "-21 ms against a decode from the start, same with and without the index; unexplained, not fixed",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": -21.0,
+    "rebuilt_row_off_ms": -21.0,
+    "no_index_off_ms": -21.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      80,
+      80
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "2805102d-0f54-4452-938e-bdcd0ad080fc_003",
+   "t_start": 276.59,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-plus100k",
+   "source": "en-plus100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.188,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.989
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.2,
+    "rebuilt_row_off_ms": 23.2,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      182,
+      182
+     ],
+     "stts_runs": [
+      1,
+      1
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "9ea0c544-3669-4e2c-9905-8cfeb0089b50_168",
+   "t_start": 243.54,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9999
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "af69ffea-4510-d44a-3571-78c49d560870_453",
+   "t_start": 142.62,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251120/lt_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9686
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "3568d383-3aae-47ac-9aad-512e8bacbdf3_089",
+   "t_start": 223.43,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      11,
+      11
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "654029d1-79f7-fc07-a1d5-a5888a8a6e87_342",
+   "t_start": 425.5,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251120/fi_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.9979
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.1,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "header_bytes": [
+      0,
+      24576
+     ],
+     "n_seek_points": [
+      558,
+      558
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "aac_in_mp4_labelled_mp3_one_frame_late",
+   "key": "bd664c68-2797-4860-95fb-390088e9e7ad_038",
+   "t_start": 22.81,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-03202026/no_batch_1/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.188,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9988
+   },
+   "expect_off_ms": 0.0,
+   "note": "audio_type says mp3 but the file is AAC in mp4; stored row is mp4-style with a sample clock; fixed by wsds c61a699; a row rebuilt as a scan-style row was also exact",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.2,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      104,
+      8
+     ],
+     "header_bytes": [
+      247424,
+      131072
+     ],
+     "media_timescale": [
+      44100,
+      0
+     ],
+     "frame_samples": [
+      1024,
+      0
+     ],
+     "first_frame_samples": [
+      1024,
+      0
+     ],
+     "n_seek_points": [
+      175,
+      176
+     ],
+     "stts_runs": [
+      6,
+      0
+     ]
+    },
+    "same_seek_points": false
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f504477f-92b7-43d5-afcd-a18409569dd9_038",
+   "t_start": 316.66,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-plus100k",
+   "source": "en-plus100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9964
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "aac_in_mp4_labelled_mp3_one_frame_late",
+   "key": "/b30c6ba43e93257e_020",
+   "t_start": 429.48,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 46.437,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9986
+   },
+   "expect_off_ms": 0.0,
+   "note": "audio_type says mp3 but the file is AAC in mp4; stored row is mp4-style with a sample clock; fixed by wsds c61a699; a row rebuilt as a scan-style row was also exact",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 46.4,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      105,
+      8
+     ],
+     "edit_media_time": [
+      7106,
+      0
+     ],
+     "header_bytes": [
+      135201,
+      131072
+     ],
+     "media_timescale": [
+      44100,
+      0
+     ],
+     "frame_samples": [
+      2048,
+      0
+     ],
+     "first_frame_samples": [
+      1086,
+      0
+     ],
+     "first_packet": [
+      3,
+      0
+     ],
+     "n_seek_points": [
+      72,
+      71
+     ],
+     "stts_runs": [
+      2,
+      0
+     ]
+    },
+    "same_seek_points": false
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "e6f76d62-f798-4859-a6c4-e2e6f972c56b_199",
+   "t_start": 775.24,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9711
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      150,
+      150
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "9f13aac6-92c9-487c-afaf-8c8c4d7acb74_128",
+   "t_start": 653.84,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251130-3/et_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.985
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "8e69c707-2b49-8cd5-7db0-0d5a616f52f9_174",
+   "t_start": 708.31,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251120/ur_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "5349e29d-9cd6-4501-8623-0cbef040b1ee_040",
+   "t_start": 352.63,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.25,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.3,
+    "rebuilt_row_off_ms": 23.3,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      181,
+      181
+     ],
+     "stts_runs": [
+      1,
+      1
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f416bfe0-55ce-45bf-ab66-60bc1faecb9c_009",
+   "t_start": 355.54,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9907
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "0bdbd7e5-1fe1-6e51-5274-7b20f2c9fcbf_223",
+   "t_start": 38.53,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251120/de_batch_21/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9989
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f3835659-9fef-4c7e-879d-e84ff3f531bd_130",
+   "t_start": 508.45,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9992
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": -0.1,
+    "rebuilt_row_off_ms": -0.1,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      21,
+      21
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f215aa3b-a956-efb4-9841-767382013492_187",
+   "t_start": 660.36,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251121-fr/fr_batch_13/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.9879
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f3f3feb9-21a3-42f7-ad74-f7996d6ea1a3_011",
+   "t_start": 728.23,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-plus100k",
+   "source": "en-plus100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9976
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "d1edbe79-b95f-4e2a-93c5-e51e0a9abfd7_085",
+   "t_start": 867.68,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9985
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      149,
+      149
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "d2374f4a-d16c-4c8d-a0ce-217aa89a00b3_056",
+   "t_start": 508.81,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251129/da_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9724
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "491c0a0c-e14e-4af5-9658-0a7d25072195_226",
+   "t_start": 434.53,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-03202026/sk_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.994
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "d26d1a79-b4fc-4587-bf0d-f187d64251f4_457",
+   "t_start": 367.85,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      43,
+      43
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "18ab5655-1602-42dc-bcd8-31fd2daaf8f2_034",
+   "t_start": 433.8,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-03202026/fi_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9694
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "3acf4626-0f68-448c-b983-d9ff494d48eb_362",
+   "t_start": 333.47,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9963
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "8fd5337d-3dad-46bf-920b-582890fa68b5_099",
+   "t_start": 109.31,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2025_v3/ja_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 21.312,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9964
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 21.3,
+    "rebuilt_row_off_ms": 21.3,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      156,
+      156
+     ],
+     "stts_runs": [
+      2,
+      2
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f070c4b0-4005-4cbf-a9a9-44fcee2183eb_071",
+   "t_start": 351.53,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251130-3/et_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.9905
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.1,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      1084,
+      1084
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "6cb9cbc0-d20a-44b3-8a5a-05cc6ab8f706_007",
+   "t_start": 18.08,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f3e560a5-a6bc-7905-3ad1-71ed43be2f20_543",
+   "t_start": 391.59,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251120/no_batch_1/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9993
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "51cb4f8b-4266-5e8d-5ef8-411fe926e940_161",
+   "t_start": 60.23,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251120/sv_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9995
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "no_index_read_slightly_off",
+   "key": "/32c1594b7287fe0a_214",
+   "t_start": 818.3,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 1.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": null,
+   "note": "the read WITHOUT a seek index was off by under 1 ms; the indexed read was exact",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 1.0,
+    "no_index_off_ms": 1.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      106,
+      8
+     ],
+     "header_bytes": [
+      64,
+      8232
+     ],
+     "media_timescale": [
+      32000,
+      0
+     ],
+     "frame_samples": [
+      1024,
+      0
+     ],
+     "first_frame_samples": [
+      1024,
+      0
+     ],
+     "n_seek_points": [
+      110,
+      110
+     ],
+     "stts_runs": [
+      2477,
+      0
+     ]
+    },
+    "same_seek_points": false
+   }
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "7830dd44-5d34-4348-8f23-3f4e58143fbd_118",
+   "t_start": 192.96,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2025_v3/ja_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 21.312,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9964
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 21.3,
+    "rebuilt_row_off_ms": 21.3,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      186,
+      186
+     ],
+     "stts_runs": [
+      1,
+      1
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f2f0409f-180c-4257-a87a-ebe17cc2c4d9_097",
+   "t_start": 358.7,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.999
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "0653b28c-6757-4cba-9613-0388a6ec6841_113",
+   "t_start": 270.36,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.992
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "226b2aa1-8d1d-4285-b8c1-46b912832e86_046",
+   "t_start": 539.02,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-3GEWquyj/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "2ee313c4-d2e6-46d8-8ec0-9694ac9887ee_513",
+   "t_start": 822.05,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9515
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "bd9a316d-84b5-44f8-b4a0-e707598f8722_051",
+   "t_start": 451.86,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9956
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "386c072b-6ed0-4ea3-881d-53b736642007_139",
+   "t_start": 248.67,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 46.438,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9981
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 46.4,
+    "rebuilt_row_off_ms": 46.4,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      324,
+      324
+     ],
+     "stts_runs": [
+      2,
+      2
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "8a76e91d-0208-4550-9060-9321520a0ed9_069",
+   "t_start": 49.74,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-03202026/cs_batch_2/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9952
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "/8df7e8349524b918_009",
+   "t_start": 814.53,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9978
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "66c1df36-1569-a1ff-fd8d-dcbf950e8e1c_036",
+   "t_start": 717.56,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251121-fr/fr_batch_4/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9822
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "adfd13f2-5fc1-4117-ad87-99e690c6ccbf_109",
+   "t_start": 546.12,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.187,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9995
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.2,
+    "rebuilt_row_off_ms": 23.2,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      156,
+      156
+     ],
+     "stts_runs": [
+      1,
+      1
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "aac_in_mp4_labelled_mp3_one_frame_late",
+   "key": "/021f1d7794cd374f_832",
+   "t_start": 224.91,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 46.437,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.987
+   },
+   "expect_off_ms": 0.0,
+   "note": "audio_type says mp3 but the file is AAC in mp4; stored row is mp4-style with a sample clock; fixed by wsds c61a699; a row rebuilt as a scan-style row was also exact",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 46.4,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      105,
+      8
+     ],
+     "edit_media_time": [
+      7106,
+      0
+     ],
+     "header_bytes": [
+      1579361,
+      131072
+     ],
+     "media_timescale": [
+      44100,
+      0
+     ],
+     "frame_samples": [
+      2048,
+      0
+     ],
+     "first_frame_samples": [
+      1086,
+      0
+     ],
+     "first_packet": [
+      3,
+      0
+     ],
+     "n_seek_points": [
+      838,
+      838
+     ],
+     "stts_runs": [
+      2,
+      0
+     ]
+    },
+    "same_seek_points": false
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f3fb0c15-91bf-4322-9a06-c91f15b951f5_051",
+   "t_start": 538.93,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9984
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "92aa1fc7-3a34-4a45-ab75-4d159d02f19e_028",
+   "t_start": 347.22,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9895
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "4d21f415-4fc6-1db6-e9f0-9d209d4b217c_161",
+   "t_start": 167.32,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "balanced-500k",
+   "source": "delivery-index/delivery-20251120/lt_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.9964
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "412e5e7c-cd11-5195-7415-c1626821de62_347",
+   "t_start": 439.91,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251120/fi_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9838
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "d99855ee-0b51-4ca8-82ea-e7758129b598_230",
+   "t_start": 809.73,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9997
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "e45d87ee-16d5-45ad-99b0-91be68017094_045",
+   "t_start": 437.95,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.99
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.1,
+    "rebuilt_row_off_ms": 0.1,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      862,
+      862
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "ff0d6f6c-e100-4371-a2fb-696b55fc230a_055",
+   "t_start": 60.23,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9951
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      19,
+      19
+     ],
+     "stts_runs": [
+      2,
+      2
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "d04b6790-b4aa-4842-a818-596cec21b3ea_021",
+   "t_start": 262.75,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-3GEWquyj/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.996
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "0b4c896c-f170-46cb-b077-991338e2df9c_098",
+   "t_start": 530.53,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "3d7456f0-cca7-4aec-9255-72c109134cd3_081",
+   "t_start": 18.32,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.25,
+    "no_index_off_ms": 0.812,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.3,
+    "rebuilt_row_off_ms": 23.3,
+    "no_index_off_ms": 0.8,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      38,
+      38
+     ],
+     "stts_runs": [
+      3669,
+      3669
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "c9ca4b32-ff7e-4168-87f8-1aff13e30e5b_194",
+   "t_start": 280.66,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9989
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "no_audio_type",
+   "key": "e8df45586b505b45_015",
+   "t_start": 693.94,
+   "duration": 2.0,
+   "audio_type_label": "",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9977
+   },
+   "expect_off_ms": 0.0,
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      278,
+      278
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "ffb0269f-a740-4b0e-886b-7abdec35b49e_260",
+   "t_start": 215.14,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 1.0
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      54,
+      54
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "3387caea-02af-45ce-9c39-44b98aa07784_049",
+   "t_start": 226.42,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9909
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "e8c4f1a5-f3d0-4685-97d8-3998e6ba93f9_026",
+   "t_start": 753.03,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 23.188,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9839
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 23.2,
+    "rebuilt_row_off_ms": 23.2,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      183,
+      183
+     ],
+     "stts_runs": [
+      61,
+      61
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "64b2a84c-edbc-4409-a514-daf88838ea26_112",
+   "t_start": 91.05,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9626
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "sample_clock_one_frame_late_when_resampled",
+   "key": "2c9e8eca-fe85-4c64-959c-bc13e79cee05_267",
+   "t_start": 74.3,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 46.437,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9974
+   },
+   "expect_off_ms": 0.0,
+   "note": "fixed by wsds c61a699; exact at native rate, one frame late at 16/24 kHz before the fix",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 46.4,
+    "rebuilt_row_off_ms": 46.4,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      378,
+      378
+     ],
+     "stts_runs": [
+      2,
+      2
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "6189e98a-2907-5975-2ba9-79c95a9b1221_246",
+   "t_start": 422.39,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251120/pl_batch_3/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.999
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "a570e3a1-4314-4fb0-92d2-fe61b2d46b4a_247",
+   "t_start": 103.22,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.062,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9921
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.1,
+    "rebuilt_row_off_ms": 0.1,
+    "no_index_off_ms": 0.0,
+    "row_fields_changed_by_rebuild": {
+     "flags": [
+      0,
+      8
+     ],
+     "n_seek_points": [
+      44,
+      44
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "b275c68a-3d1a-443d-bfc2-000bd42100f1_976",
+   "t_start": 711.83,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "en-100k",
+   "source": "en-100k/indices/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9789
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "f718e86a-b755-4408-bc4e-995a8da6d2b7_021",
+   "t_start": 178.55,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": -0.063,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9963
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "898d82bd-ce80-43dd-bdef-37cd525aaf0f_335",
+   "t_start": 446.84,
+   "duration": 2.0,
+   "audio_type_label": "m4a",
+   "read_through": "local20-500k",
+   "source": "delivery-index/delivery-20251130-2/da_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9905
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "50fe2fb3-e485-4867-99d1-6d4e8b248248_022",
+   "t_start": 655.31,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.063,
+    "indexed_corr": 0.9908
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start",
+   "rebuild_2026_12_22": {
+    "stored_row_off_ms": 0.0,
+    "rebuilt_row_off_ms": 0.0,
+    "no_index_off_ms": 0.1,
+    "row_fields_changed_by_rebuild": {
+     "n_seek_points": [
+      22,
+      22
+     ],
+     "stts_runs": [
+      0,
+      0
+     ]
+    },
+    "same_seek_points": true
+   }
+  },
+  {
+   "category": "flagged_by_audit_but_exact",
+   "key": "4edb368c-8c74-4d4f-be0f-5e73df29cb07_142",
+   "t_start": 600.47,
+   "duration": 2.0,
+   "audio_type_label": "mp3",
+   "read_through": "jazh-100k",
+   "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+   "measured_2026_12_22": {
+    "rate": 16000,
+    "indexed_off_ms": 0.0,
+    "no_index_off_ms": 0.0,
+    "indexed_corr": 0.9804
+   },
+   "expect_off_ms": 0.0,
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+  }
+ ],
+ "unexplained": [
+  {
+   "what": "-500.3 ms at t=3 s at every rate, with and without the 2026-12-22 fix; other times of the same file exact. Suspected artefact of the matching, not confirmed.",
+   "row": "sample clock, frame 2048, first_frame 1086, first_packet 3, edit 7106, native 44100, labelled mp3",
+   "candidate_keys": [
+    "/b30c6ba43e93257e_020",
+    "/021f1d7794cd374f_832"
+   ]
+  }
+ ],
+ "audit_not_identical": {
+  "note": "All samples of the 3,000-sample audit (job 577714) whose indexed and no-index 2 s reads at 16 kHz were not sample-identical. Most are harmless (mp3 decoder priming); the ones checked against ground truth are in `cases`.",
+  "samples": [
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "4d21f415-4fc6-1db6-e9f0-9d209d4b217c_161",
+    "t_start": 167.32,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.971
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "d071848e-4178-4770-976b-aaba35567117_000",
+    "t_start": 693.47,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "66c1df36-1569-a1ff-fd8d-dcbf950e8e1c_036",
+    "t_start": 717.56,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.951
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "ff48fa2b-bbc7-4539-a43a-56e4e0214e62_156",
+    "t_start": 113.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "daed4819-b236-4355-af43-d56b52705051_133",
+    "t_start": 823.0,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "8e69c707-2b49-8cd5-7db0-0d5a616f52f9_174",
+    "t_start": 708.31,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.959
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "f3e560a5-a6bc-7905-3ad1-71ed43be2f20_543",
+    "t_start": 391.59,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "9f13aac6-92c9-487c-afaf-8c8c4d7acb74_128",
+    "t_start": 653.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.953
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "bd72aade-6bfd-a921-5f0c-1750b0a23074_432",
+    "t_start": 451.86,
+    "duration": 2.0,
+    "audit_verdict": "shifted by -0 ms",
+    "corr": 0.94
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "f58b510b-b356-3697-6c79-859479d2b322_001",
+    "t_start": 717.08,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.987
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "39853ece-17d5-43e5-bc08-af28f1a38cf3_618",
+    "t_start": 595.52,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.93",
+    "corr": 0.933
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "webm",
+    "key": "5c245242-c718-40ae-8be2-1ad6618d7797_017",
+    "t_start": 6.83,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.26)",
+    "corr": 0.26
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "ed5c00eb-6448-42a6-84a7-bde026084ba7_094",
+    "t_start": 380.63,
+    "duration": 2.0,
+    "audit_verdict": "shifted by -0 ms",
+    "corr": 0.955
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "bd664c68-2797-4860-95fb-390088e9e7ad_038",
+    "t_start": 22.81,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.14)",
+    "corr": 0.139
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "319ba60a-e6c2-4833-a5a8-0b8a895160f4_120",
+    "t_start": 12.56,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "cc0eb27f-357e-2644-17f5-93fa2d463bf0_131",
+    "t_start": 216.78,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.983
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "2a6a0473-3c04-03a0-9c1c-4ababfcae4c9_141",
+    "t_start": 17.82,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "25692e3b-e650-44bd-b090-ab6a3ae351a4_065",
+    "t_start": 355.2,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.983
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "f070c4b0-4005-4cbf-a9a9-44fcee2183eb_071",
+    "t_start": 351.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "ff430710-0452-4ecd-9326-8ab19df42dab_002",
+    "t_start": 545.04,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.93",
+    "corr": 0.933
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "18ab5655-1602-42dc-bcd8-31fd2daaf8f2_034",
+    "t_start": 433.8,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.79)",
+    "corr": 0.788
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "8d6b983a-b566-9b26-b45f-aa0956bad9a8_055",
+    "t_start": 558.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.972
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "f67e660f-8fcb-47ec-93be-6127fed24034_019",
+    "t_start": 547.98,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "/add245ca5ad765e9_094",
+    "t_start": 530.44,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "62ac426c-b4bf-0b3a-2e99-1be55c611060_154",
+    "t_start": 91.66,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.976
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "541f07a4-4aca-4e19-9038-c50b5733096b_426",
+    "t_start": 530.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "1575b659-a70d-4e15-afd1-bc46b74450df_265",
+    "t_start": 432.94,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.944
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "491c0a0c-e14e-4af5-9658-0a7d25072195_226",
+    "t_start": 434.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.962
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "51e7e70d-a94f-3ce2-7621-d4f879406ae5_111",
+    "t_start": 463.86,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "f215aa3b-a956-efb4-9841-767382013492_187",
+    "t_start": 660.36,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.91",
+    "corr": 0.906
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "1aee22cf-3c12-4646-9319-4799b4bc6b84_009",
+    "t_start": 16.36,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.989
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "114b4673-22e7-4f68-8fa7-b1008674b32f_412",
+    "t_start": 392.33,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "b5b59067-d6e9-4104-b345-8a3aaf8eaca1_224",
+    "t_start": 637.35,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.974
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "8a76e91d-0208-4550-9060-9321520a0ed9_069",
+    "t_start": 49.74,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.974
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "d23eccee-1365-47d6-88c6-bf1a5d936d75_000",
+    "t_start": 13.76,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.984
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "51cb4f8b-4266-5e8d-5ef8-411fe926e940_161",
+    "t_start": 60.23,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.85)",
+    "corr": 0.851
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "46e743ef-91d9-984a-267a-e7a655619c81_013",
+    "t_start": 69.36,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.985
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "0f667fc4-6d45-a0be-48ba-9388641d6c82_019",
+    "t_start": 16.15,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.965
+   },
+   {
+    "read_through": "balanced-500k",
+    "audio_type_label": "mp3",
+    "key": "af69ffea-4510-d44a-3571-78c49d560870_453",
+    "t_start": 142.62,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.962
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "2ee313c4-d2e6-46d8-8ec0-9694ac9887ee_513",
+    "t_start": 822.05,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.03)",
+    "corr": -0.034
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "adfd13f2-5fc1-4117-ad87-99e690c6ccbf_109",
+    "t_start": 546.12,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.10)",
+    "corr": -0.096
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "d99855ee-0b51-4ca8-82ea-e7758129b598_230",
+    "t_start": 809.73,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.984
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "3d7456f0-cca7-4aec-9255-72c109134cd3_081",
+    "t_start": 18.32,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.01)",
+    "corr": 0.005
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "e8c4f1a5-f3d0-4685-97d8-3998e6ba93f9_026",
+    "t_start": 753.03,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.05)",
+    "corr": 0.053
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "b275c68a-3d1a-443d-bfc2-000bd42100f1_976",
+    "t_start": 711.83,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.958
+   },
+   {
+    "read_through": "en-100k",
+    "audio_type_label": "m4a",
+    "key": "5349e29d-9cd6-4501-8623-0cbef040b1ee_040",
+    "t_start": 352.63,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.04)",
+    "corr": -0.04
+   },
+   {
+    "read_through": "en-plus100k",
+    "audio_type_label": "m4a",
+    "key": "f3f3feb9-21a3-42f7-ad74-f7996d6ea1a3_011",
+    "t_start": 728.23,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.00)",
+    "corr": 0.002
+   },
+   {
+    "read_through": "en-plus100k",
+    "audio_type_label": "m4a",
+    "key": "2805102d-0f54-4452-938e-bdcd0ad080fc_003",
+    "t_start": 276.59,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.01)",
+    "corr": -0.006
+   },
+   {
+    "read_through": "en-plus100k",
+    "audio_type_label": "m4a",
+    "key": "f504477f-92b7-43d5-afcd-a18409569dd9_038",
+    "t_start": 316.66,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.976
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "bdfb8872-30a0-4372-be3d-600b9d0e31aa_291",
+    "t_start": 389.49,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/a8b3ca0c8fae1e77_055",
+    "t_start": 8.28,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.956
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "bf2d4c02-20ab-4f77-b2fa-7b8de3b1b328_142",
+    "t_start": 617.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.986
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "e8ec55d0-29c6-4d80-af26-ed98422fe0bc_126",
+    "t_start": 108.8,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0a83ed3a-f0b0-4eb8-8610-a6457609a65f_114",
+    "t_start": 806.02,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.976
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a24a6795-706b-4a6b-b21b-b361034d7747_039",
+    "t_start": 77.82,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.949
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3acf4626-0f68-448c-b983-d9ff494d48eb_362",
+    "t_start": 333.47,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.82)",
+    "corr": 0.824
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "24f210ee-a168-420b-bc03-a9f869de2d4f_150",
+    "t_start": 857.22,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.93",
+    "corr": 0.928
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "81166eb3-1b2d-496b-8360-9f6e42081435_011",
+    "t_start": 12.18,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.976
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "ec588ae3-25a4-42c2-8c76-375a324cb759_287",
+    "t_start": 412.33,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0e823148fb4b6406_121",
+    "t_start": 29.21,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "83190970-c529-4aad-b3a7-e7c8bfd2cbb7_009",
+    "t_start": 224.6,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.942
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2d0d5721-d10f-4feb-b253-bfc4629fbbe8_097",
+    "t_start": 409.23,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "c7405c4b-20bb-4723-a55e-283dba1c670f_002",
+    "t_start": 8.42,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.993
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "71e41b9d-80bc-4e43-a2a3-19254ca1b968_011",
+    "t_start": 735.34,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "79e9ce9d-6338-43a1-abd6-37f56ccfff2d_223",
+    "t_start": 131.82,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "bd3cb601-bfdb-4138-8cc9-57fcb6971f64_005",
+    "t_start": 16.07,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "487003a8-536f-48ad-825c-13eebee9c598_031",
+    "t_start": 113.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.981
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6e64624f-b724-4ffc-b240-6a510f715885_366",
+    "t_start": 669.46,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.962
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f3835659-9fef-4c7e-879d-e84ff3f531bd_130",
+    "t_start": 508.45,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "e7b9d998-410d-4c46-8eb6-3826ac697a1c_060",
+    "t_start": 10.0,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f6cc63f8-e5ec-4922-8f20-6b95c6b69c26_119",
+    "t_start": 823.0,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.949
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/eb6266c739dedb19_003",
+    "t_start": 19.71,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.993
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "de597213-b969-4b0c-95cb-8c23384a8c4d_028",
+    "t_start": 102.52,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a570e3a1-4314-4fb0-92d2-fe61b2d46b4a_247",
+    "t_start": 103.22,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.993
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "88797dca-7673-4d2c-a25a-8261d850d9f1_184",
+    "t_start": 328.4,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.959
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "451c1b73-3ada-4726-896a-a8246f7dec99_122",
+    "t_start": 508.0,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a5decc1e-f1d2-45e8-a776-7b782b1278c4_028",
+    "t_start": 96.96,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3cae0c87-9a4d-4924-b0b5-695a4110bb61_039",
+    "t_start": 145.82,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.99
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "46d1157c-a72b-42f5-96f3-a551e2facfff_305",
+    "t_start": 725.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.986
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/32c1594b7287fe0a_214",
+    "t_start": 818.3,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.34)",
+    "corr": -0.343
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a717bec2-5f48-4ac4-91ea-9c18f66ec009_065",
+    "t_start": 653.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.993
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f2f0409f-180c-4257-a87a-ebe17cc2c4d9_097",
+    "t_start": 358.7,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.979
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0712581d916bd2e4_810",
+    "t_start": 324.42,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.972
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "47f20f3a-2ca4-4144-b05f-1e34b7204493_392",
+    "t_start": 751.95,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.959
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3387caea-02af-45ce-9c39-44b98aa07784_049",
+    "t_start": 226.42,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.966
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "bd9a316d-84b5-44f8-b4a0-e707598f8722_051",
+    "t_start": 451.86,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2df48ad2-af3a-4f0f-81d2-6172141bfb16_066",
+    "t_start": 6.37,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2ce5917f-7237-4acd-b63a-7f21a434eb58_128",
+    "t_start": 717.08,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3f7b1196-e59e-423d-b9f8-e1b9b6a00741_110",
+    "t_start": 7.08,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/021f1d7794cd374f_832",
+    "t_start": 224.91,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.00)",
+    "corr": 0.002
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "da6812d9-a638-41dd-989f-568542358448_155",
+    "t_start": 595.52,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.92",
+    "corr": 0.92
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "e45d87ee-16d5-45ad-99b0-91be68017094_045",
+    "t_start": 437.95,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.979
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "426a9e8a-75cf-4b08-9d5d-3ee34446ea4d_044",
+    "t_start": 9.6,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "9001b5e4-14e9-4c9b-98e7-002018fde701_044",
+    "t_start": 14.12,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.977
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "c9ca4b32-ff7e-4168-87f8-1aff13e30e5b_194",
+    "t_start": 280.66,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.88)",
+    "corr": 0.879
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2c3eab3c-4602-4ee0-9ba6-18a8cee4aaa1_070",
+    "t_start": 18.15,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.948
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "8d96bf39-58ef-44c6-9a03-b82de43c9eba_035",
+    "t_start": 154.69,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "21c98bdcdabcc0c4_262",
+    "t_start": 136.28,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "10f69856-102d-4ecd-b329-27bdc88fc0eb_074",
+    "t_start": 496.35,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "82564604-ceb5-432c-9f54-6d083dcd8003_018",
+    "t_start": 14.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "c11ffa76-9d80-49be-b42b-3d2bbe79e341_074",
+    "t_start": 233.19,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "d26d1a79-b4fc-4587-bf0d-f187d64251f4_457",
+    "t_start": 367.85,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "dda2f1cf-c63e-43f5-9dc5-9a8ea2384169_002",
+    "t_start": 18.65,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "64b2a84c-edbc-4409-a514-daf88838ea26_112",
+    "t_start": 91.05,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.87)",
+    "corr": 0.868
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f718e86a-b755-4408-bc4e-995a8da6d2b7_021",
+    "t_start": 178.55,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.83)",
+    "corr": 0.835
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f416bfe0-55ce-45bf-ab66-60bc1faecb9c_009",
+    "t_start": 355.54,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.82)",
+    "corr": 0.816
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "749b21b9-fe51-46eb-b6f3-9b8e0b71b95a_095",
+    "t_start": 19.19,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.941
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "940babfc-2311-4634-a667-52424b2666ea_894",
+    "t_start": 127.32,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.961
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "13499d75-5b35-460a-833d-912dc9d36663_038",
+    "t_start": 242.05,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/eaabaa346da7c09b_075",
+    "t_start": 779.21,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "58f6f387-0ab1-4eb8-8207-f9339b1d8ec5_012",
+    "t_start": 355.2,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.954
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "34577924-4a41-45dc-93ae-67e8caa4eba2_103",
+    "t_start": 15.97,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6dc5e8eb-e406-4f92-a095-2924d1a2e791_030",
+    "t_start": 351.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3653a2a9-086e-405d-94ae-7e7d8fd74fea_190",
+    "t_start": 394.96,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "cefe08f6-a81d-44ad-9b54-3f3f025ce03e_101",
+    "t_start": 86.54,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.974
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "51d067db-a20d-4f6f-8e2a-f893708001c3_038",
+    "t_start": 11.47,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a46c780f-f8d6-4f3a-b1d4-2fbefe93a585_104",
+    "t_start": 228.35,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "e741b623-77e5-4f73-8b10-ba647607e158_121",
+    "t_start": 9.45,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0463d7e9-4534-4522-9015-8c8e30a5871d_004",
+    "t_start": 425.47,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "bd2bd4ec-bb37-437e-9453-ad9dea03a244_042",
+    "t_start": 18.42,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "50fe2fb3-e485-4867-99d1-6d4e8b248248_022",
+    "t_start": 655.31,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "d1edbe79-b95f-4e2a-93c5-e51e0a9abfd7_085",
+    "t_start": 867.68,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "5cc1025f-8f7b-4ed8-b8b9-fbdbf9e5dc22_013",
+    "t_start": 16.67,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.976
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6cb9cbc0-d20a-44b3-8a5a-05cc6ab8f706_007",
+    "t_start": 18.08,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "9f64f732-f269-4dd1-946c-f66ce63911b7_017",
+    "t_start": 18.09,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2de2e19c-0264-4bd1-b467-7271d9608464_200",
+    "t_start": 691.91,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "7fe67ae3-9f07-4da7-85b2-e9e12dc6d8f4_003",
+    "t_start": 18.44,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.992
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3ee605c9-34f5-4034-b7b7-c6059f325212_027",
+    "t_start": 282.45,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "9ccfe3ad-c65f-4034-8d60-12456669deb1_193",
+    "t_start": 339.08,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.971
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a21a5dd2-8654-4c47-abed-e70ce32a1e51_101",
+    "t_start": 10.31,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "177a9df6-1dbc-4810-980d-c0345769a9bc_003",
+    "t_start": 18.05,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2cba8f9f-97ff-48b3-8c8e-25aad669d4f3_054",
+    "t_start": 5.58,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "71a737cd-132b-45d0-9be0-d6d661aee900_015",
+    "t_start": 159.68,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.987
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "030433a7-96aa-4264-9824-30655241fe47_239",
+    "t_start": 759.46,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.953
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0653b28c-6757-4cba-9613-0388a6ec6841_113",
+    "t_start": 270.36,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.985
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "1479f463-b23a-439c-8245-91c4b90176fb_050",
+    "t_start": 94.38,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3d1dac9a-1660-4e5c-942e-1497c9619864_201",
+    "t_start": 214.83,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.947
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a7ea506f-2b89-44a0-8727-a13edff6a8bc_067",
+    "t_start": 13.5,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "9ea0c544-3669-4e2c-9905-8cfeb0089b50_168",
+    "t_start": 243.54,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.976
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0b4c896c-f170-46cb-b077-991338e2df9c_098",
+    "t_start": 530.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.967
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "d04b6790-b4aa-4842-a818-596cec21b3ea_021",
+    "t_start": 262.75,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.99
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "1c18a09f-d4ec-4186-b047-66c4621fc19f_049",
+    "t_start": 377.79,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "32adbc8d-f56f-4cda-a469-6a9528ea1479_003",
+    "t_start": 31.99,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/6119b9bd43278353_022",
+    "t_start": 306.96,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.969
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6750a02f-f432-47ad-b8e3-5b7dab4d5635_175",
+    "t_start": 108.0,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.984
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "ffb0269f-a740-4b0e-886b-7abdec35b49e_260",
+    "t_start": 215.14,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "dfb77217-b68f-4aa5-b0a4-834d2aa8fb65_015",
+    "t_start": 47.92,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.95",
+    "corr": 0.947
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/b30c6ba43e93257e_020",
+    "t_start": 429.48,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.00)",
+    "corr": 0.001
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "19b0b915-83f4-4c15-b79d-3114013ba13c_181",
+    "t_start": 829.59,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.962
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "10fefb43-dec1-4b87-a5a4-aa5a8df1479e_412",
+    "t_start": 44.94,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3568d383-3aae-47ac-9aad-512e8bacbdf3_089",
+    "t_start": 223.43,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/366fbf43303d667f_021",
+    "t_start": 467.7,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.992
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "92aa1fc7-3a34-4a45-ab75-4d159d02f19e_028",
+    "t_start": 347.22,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.992
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "8c878210-8be6-4869-9bf8-b83996f247ca_182",
+    "t_start": 238.44,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "7ed80fe6-252b-433d-8ab7-ab85a3d8ddb4_023",
+    "t_start": 11.33,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/68f6b70e0225fbf6_060",
+    "t_start": 342.24,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.987
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f558d42b-a2f3-40a6-95ed-9b133c0e5c4c_008",
+    "t_start": 378.46,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6c150c72-35e3-4af7-bea6-1da77a864f8b_023",
+    "t_start": 414.76,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.979
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0dee4787-c855-40db-9df9-94a15b9514dc_391",
+    "t_start": 625.65,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.99
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "c6a12545-9cb8-4aa9-a8c9-24dab1efd851_625",
+    "t_start": 871.93,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.983
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "8fd5337d-3dad-46bf-920b-582890fa68b5_099",
+    "t_start": 109.31,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.02)",
+    "corr": -0.02
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "4c409330-e060-4247-b332-4d20b395f336_076",
+    "t_start": 15.3,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.98
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "7830dd44-5d34-4348-8f23-3f4e58143fbd_118",
+    "t_start": 192.96,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.13)",
+    "corr": -0.126
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "7212d0da-0a72-440d-846d-6e9abf5cd2dc_034",
+    "t_start": 260.68,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a5986003-9ff4-478d-9993-024b57bc20ec_005",
+    "t_start": 10.12,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "afb66c14-c9af-4fce-8a40-f2f7faa2dd06_225",
+    "t_start": 80.41,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.983
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "226b2aa1-8d1d-4285-b8c1-46b912832e86_046",
+    "t_start": 539.02,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "7f10479a-6eb8-45aa-a45a-c52f7af0bb61_054",
+    "t_start": 12.96,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "45ecfd78-b1ea-4e9c-a1be-fd110418ef5e_097",
+    "t_start": 130.56,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.92",
+    "corr": 0.924
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "386c072b-6ed0-4ea3-881d-53b736642007_139",
+    "t_start": 248.67,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.05)",
+    "corr": 0.048
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "877d7efe-6f42-4f1a-a0af-9cc6a222aa5d_525",
+    "t_start": 392.33,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.965
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f85bba72-6398-4477-b16f-47283a1a6f52_032",
+    "t_start": 90.88,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.968
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3352a3ca-73d3-4c4d-9439-8e9b85819ed5_004",
+    "t_start": 12.31,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "e0948c67-d16a-400f-9853-3c533a45b69d_055",
+    "t_start": 19.2,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "e6f76d62-f798-4859-a6c4-e2e6f972c56b_199",
+    "t_start": 775.24,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f3fb0c15-91bf-4322-9a06-c91f15b951f5_051",
+    "t_start": 538.93,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.85)",
+    "corr": 0.854
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6e9d5d69-44db-49dc-ba1c-9d364e82a5e2_019",
+    "t_start": 11.43,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.966
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "b7997598-9b28-47eb-a6f1-d2e4774321db_061",
+    "t_start": 883.57,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3711d7eb-cd60-493b-af79-113b8d201d7b_014",
+    "t_start": 586.45,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "a9a84d67-d71d-43f8-a9bb-f6a9dbfb2d13_005",
+    "t_start": 9.97,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "2c6f7401-f18f-4fa4-ae74-71a2a714c057_075",
+    "t_start": 508.81,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.944
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "4edb368c-8c74-4d4f-be0f-5e73df29cb07_142",
+    "t_start": 600.47,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.958
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "f66970ed-a41a-4fc0-a855-e19eee12f162_009",
+    "t_start": 11.01,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.99
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "cf260cc7-0099-4be9-aa4d-dbd5bd5c12c4_023",
+    "t_start": 11.25,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.999
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "760bb9e3-072f-42b7-8905-40109da58086_267",
+    "t_start": 23.75,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.96
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/8df7e8349524b918_009",
+    "t_start": 814.53,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.957
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "da5784e9-d5c0-41ab-a2de-715f4da18c0e_274",
+    "t_start": 461.23,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.97
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "ff0d6f6c-e100-4371-a2fb-696b55fc230a_055",
+    "t_start": 60.23,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.939
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "33c0eeca-1147-42e0-bc44-1b7b8eb18639_261",
+    "t_start": 321.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.981
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "bfcc25e2-fa4a-476f-80fb-2e33bc425014_019",
+    "t_start": 18.18,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.993
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "01db899d-f8ab-4547-8bfc-90eb3b780fcd_126",
+    "t_start": 10.13,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.994
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "4cf95203-49ff-4267-94d8-f44f5827a6d3_087",
+    "t_start": 551.7,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.992
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "",
+    "key": "e8df45586b505b45_015",
+    "t_start": 693.94,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.972
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "159fcd19-e163-47ca-a456-c53fad21b663_135",
+    "t_start": 6.8,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "m4a",
+    "key": "2c9e8eca-fe85-4c64-959c-bc13e79cee05_267",
+    "t_start": 74.3,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr -0.08)",
+    "corr": -0.08
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "6697c4b4-9b2a-4d3a-ad1f-712e645c71e0_609",
+    "t_start": 177.74,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.982
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "/4e7043295548f320_224",
+    "t_start": 854.45,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.91",
+    "corr": 0.911
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "0eeda0cf-bc85-41eb-82ef-633a0b14a586_033",
+    "t_start": 767.5,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "jazh-100k",
+    "audio_type_label": "mp3",
+    "key": "3570cdf1-5b65-48ed-9c0f-2e896c25b887_083",
+    "t_start": 792.93,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "6189e98a-2907-5975-2ba9-79c95a9b1221_246",
+    "t_start": 422.39,
+    "duration": 2.0,
+    "audit_verdict": "shifted by +0 ms",
+    "corr": 0.993
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "176eb748-dd53-0d13-4255-1cac8a48ef5e_023",
+    "t_start": 724.11,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.998
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "d73bf5ba-1cf6-8155-6ac2-6950a463e3d9_453",
+    "t_start": 590.99,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.966
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "m4a",
+    "key": "898d82bd-ce80-43dd-bdef-37cd525aaf0f_335",
+    "t_start": 446.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.972
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "be43d21b-5f79-8f92-999b-046ca8b0140e_009",
+    "t_start": 355.41,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.991
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "cb79f119-060f-87a8-1047-b86d941f91a8_007",
+    "t_start": 504.46,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.995
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "4df7bfee-2503-9688-9c9a-0824ea421eb3_091",
+    "t_start": 51.12,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.956
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "654029d1-79f7-fc07-a1d5-a5888a8a6e87_342",
+    "t_start": 425.5,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.968
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "67a8fbe8-6394-4d56-f2e9-acf3e57b84c4_789",
+    "t_start": 153.64,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.92",
+    "corr": 0.924
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "eda61a22-eac4-5644-5c44-9453d4eb2d29_058",
+    "t_start": 895.07,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.941
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "b32a9f6f-59e6-2a09-4cdb-60e145b6edd7_019",
+    "t_start": 556.36,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.988
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "412e5e7c-cd11-5195-7415-c1626821de62_347",
+    "t_start": 439.91,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.936
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "7097706e-316a-cabf-c10b-2b7bda405887_172",
+    "t_start": 414.85,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.98",
+    "corr": 0.978
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "c9dfd368-0555-86e3-b26a-b141064ee0c9_127",
+    "t_start": 208.73,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "38089647-899e-5524-74fd-a9e76f65a3f5_001",
+    "t_start": 781.24,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.997
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "8896ad24-4a4d-f176-3bea-300c8a60e256_063",
+    "t_start": 874.24,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.996
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "1d05fd51-f8fd-1691-8563-dac03d222e6f_199",
+    "t_start": 283.12,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.97",
+    "corr": 0.972
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "22f214cc-3cf0-2f6a-2be4-b1b999284025_305",
+    "t_start": 842.84,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.96",
+    "corr": 0.965
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "5fe8ad9c-7e1a-7f5c-caba-7b0adb25d3ed_163",
+    "t_start": 746.03,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 1.00",
+    "corr": 0.995
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "0bdbd7e5-1fe1-6e51-5274-7b20f2c9fcbf_223",
+    "t_start": 38.53,
+    "duration": 2.0,
+    "audit_verdict": "shifted by -0 ms",
+    "corr": 0.778
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "49d680da-364a-1ba8-d29f-194b6e59d274_299",
+    "t_start": 298.18,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.99",
+    "corr": 0.987
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "m4a",
+    "key": "d2374f4a-d16c-4c8d-a0ce-217aa89a00b3_056",
+    "t_start": 508.81,
+    "duration": 2.0,
+    "audit_verdict": "different audio within +-0.5 s (corr 0.83)",
+    "corr": 0.834
+   },
+   {
+    "read_through": "local20-500k",
+    "audio_type_label": "mp3",
+    "key": "5b66af46-d6de-04b3-368c-abcd7c6874a3_024",
+    "t_start": 158.72,
+    "duration": 2.0,
+    "audit_verdict": "same position, corr 0.94",
+    "corr": 0.942
+   }
+  ]
+ },
+ "stale_index_rows": {
+  "note": "Not stale: every indexed row of these four shards has the right byte range. The survey's STALE_OFFSET was the reader refusing a range whose first bytes it did not recognise: AMR files ('#!AMR') in the ha shards, one file starting 00 00 00 03 in the zh shard (not identified).",
+  "shards": [
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_0_audio",
+    "status": "STALE_OFFSET"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_23_audio",
+    "status": "STALE_OFFSET"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_35_audio",
+    "status": "STALE_OFFSET"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2454",
+    "status": "STALE_OFFSET"
+   }
+  ]
+ },
+ "duplicated_episodes": {
+  "note": "delivery-20251120: 34 episodes stored byte-identically in two shards. balanced-500k indexes one copy, the catalogue the other; a keyed read must return the same audio whichever is picked.",
+  "episodes": [
+   {
+    "batch": "delivery-20251120/am_batch_0",
+    "key": "2dbb185f-05ee-a233-a172-fff2b3acb99a",
+    "consumer_shard": "shard_64701231_am_35_audio",
+    "consumer_row": 436,
+    "catalogue_shard": "shard_64701231_am_28_audio",
+    "catalogue_row": 92
+   },
+   {
+    "batch": "delivery-20251120/am_batch_0",
+    "key": "d5002ba4-6b6d-fc79-853d-c774c637edf7",
+    "consumer_shard": "shard_64701231_am_35_audio",
+    "consumer_row": 439,
+    "catalogue_shard": "shard_64701231_am_29_audio",
+    "catalogue_row": 334
+   },
+   {
+    "batch": "delivery-20251120/am_batch_0",
+    "key": "e506a968-2618-482a-5934-acf67d156921",
+    "consumer_shard": "shard_64701231_am_35_audio",
+    "consumer_row": 437,
+    "catalogue_shard": "shard_64701231_am_31_audio",
+    "catalogue_row": 134
+   },
+   {
+    "batch": "delivery-20251120/de_batch_11",
+    "key": "0b87fa6f-384a-f1a4-1d35-60b980291785",
+    "consumer_shard": "shard_64701231_de_11921_audio",
+    "consumer_row": 46,
+    "catalogue_shard": "shard_64701231_de_11472_audio",
+    "catalogue_row": 310
+   },
+   {
+    "batch": "delivery-20251120/de_batch_18",
+    "key": "6f7fa45e-3fd3-4967-2d8d-9d1b4f8bcc34",
+    "consumer_shard": "shard_64701231_de_19560_audio",
+    "consumer_row": 89,
+    "catalogue_shard": "shard_64701231_de_19092_audio",
+    "catalogue_row": 253
+   },
+   {
+    "batch": "delivery-20251120/de_batch_19",
+    "key": "4640c3fb-f813-19c4-62be-dc30b3985555",
+    "consumer_shard": "shard_64701231_de_20569_audio",
+    "consumer_row": 13,
+    "catalogue_shard": "shard_64701231_de_20464_audio",
+    "catalogue_row": 60
+   },
+   {
+    "batch": "delivery-20251120/de_batch_19",
+    "key": "da54922a-b3fc-8079-541d-3b5e9f335b66",
+    "consumer_shard": "shard_64701231_de_20569_audio",
+    "consumer_row": 115,
+    "catalogue_shard": "shard_64701231_de_20499_audio",
+    "catalogue_row": 242
+   },
+   {
+    "batch": "delivery-20251120/de_batch_21",
+    "key": "918e8698-b724-3582-9460-58a8021ae384",
+    "consumer_shard": "shard_64701231_de_22163_audio",
+    "consumer_row": 187,
+    "catalogue_shard": "shard_64701231_de_21828_audio",
+    "catalogue_row": 170
+   },
+   {
+    "batch": "delivery-20251120/de_batch_21",
+    "key": "fb12adab-6115-c728-bd7e-0c3f2caa91c7",
+    "consumer_shard": "shard_64701231_de_22163_audio",
+    "consumer_row": 24,
+    "catalogue_shard": "shard_64701231_de_21854_audio",
+    "catalogue_row": 79
+   },
+   {
+    "batch": "delivery-20251120/de_batch_4",
+    "key": "85708d47-d413-2502-021e-6996ce0210bd",
+    "consumer_shard": "shard_64701231_de_4298_audio",
+    "consumer_row": 316,
+    "catalogue_shard": "shard_64701231_de_4290_audio",
+    "catalogue_row": 198
+   },
+   {
+    "batch": "delivery-20251120/de_batch_8",
+    "key": "22639129-50b7-c4ef-b9cf-e87dbe4c5327",
+    "consumer_shard": "shard_64701231_de_9288_audio",
+    "consumer_row": 1,
+    "catalogue_shard": "shard_64701231_de_9236_audio",
+    "catalogue_row": 255
+   },
+   {
+    "batch": "delivery-20251120/de_batch_8",
+    "key": "ee4c77cc-420f-c7ff-58e4-429786c25f2c",
+    "consumer_shard": "shard_64701231_de_9288_audio",
+    "consumer_row": 23,
+    "catalogue_shard": "shard_64701231_de_9236_audio",
+    "catalogue_row": 275
+   },
+   {
+    "batch": "delivery-20251120/de_batch_8",
+    "key": "f357a07d-132c-5a30-aa4f-ba5a4225d824",
+    "consumer_shard": "shard_64701231_de_9288_audio",
+    "consumer_row": 48,
+    "catalogue_shard": "shard_64701231_de_9236_audio",
+    "catalogue_row": 286
+   },
+   {
+    "batch": "delivery-20251120/de_batch_9",
+    "key": "f03194fc-6b73-c67a-124d-78243aa17f0f",
+    "consumer_shard": "shard_64701231_de_10074_audio",
+    "consumer_row": 139,
+    "catalogue_shard": "shard_64701231_de_10071_audio",
+    "catalogue_row": 135
+   },
+   {
+    "batch": "delivery-20251120/ha_batch_0",
+    "key": "2eaa5eab-ae65-07dc-5270-723aef9f5b6a",
+    "consumer_shard": "shard_64701231_ha_1_audio",
+    "consumer_row": 569,
+    "catalogue_shard": "shard_64701231_ha_12_audio",
+    "catalogue_row": 669
+   },
+   {
+    "batch": "delivery-20251120/ka_batch_0",
+    "key": "e0209b66-6d21-82bf-7cd3-a32243ff0b23",
+    "consumer_shard": "shard_64701231_ka_45_audio",
+    "consumer_row": 273,
+    "catalogue_shard": "shard_64701231_ka_16_audio",
+    "catalogue_row": 164
+   },
+   {
+    "batch": "delivery-20251120/nl_batch_1",
+    "key": "a9548718-0a17-39eb-4dd0-d176d884a9c7",
+    "consumer_shard": "shard_64701231_nl_2057_audio",
+    "consumer_row": 5,
+    "catalogue_shard": "shard_64701231_nl_2006_audio",
+    "catalogue_row": 95
+   },
+   {
+    "batch": "delivery-20251120/nl_batch_1",
+    "key": "f11309a4-198f-7a5e-f043-24d66aaafa3b",
+    "consumer_shard": "shard_64701231_nl_2057_audio",
+    "consumer_row": 99,
+    "catalogue_shard": "shard_64701231_nl_1954_audio",
+    "catalogue_row": 202
+   },
+   {
+    "batch": "delivery-20251120/nl_batch_4",
+    "key": "abf47a3e-c580-de39-cf4b-7950b778ffb9",
+    "consumer_shard": "shard_64701231_nl_5077_audio",
+    "consumer_row": 30,
+    "catalogue_shard": "shard_64701231_nl_5050_audio",
+    "catalogue_row": 22
+   },
+   {
+    "batch": "delivery-20251120/no_batch_0",
+    "key": "04c6b785-fb02-5253-cf0e-5ead845fb91f",
+    "consumer_shard": "shard_64701231_no_631_audio",
+    "consumer_row": 163,
+    "catalogue_shard": "shard_64701231_no_1029_audio",
+    "catalogue_row": 14
+   },
+   {
+    "batch": "delivery-20251120/no_batch_0",
+    "key": "13b59a81-a048-2237-898b-a2b31d62b515",
+    "consumer_shard": "shard_64701231_no_417_audio",
+    "consumer_row": 117,
+    "catalogue_shard": "shard_64701231_no_414_audio",
+    "catalogue_row": 8
+   },
+   {
+    "batch": "delivery-20251120/no_batch_0",
+    "key": "578ae24b-8b08-dd5d-5f69-0c892e7b6d3c",
+    "consumer_shard": "shard_64701231_no_631_audio",
+    "consumer_row": 73,
+    "catalogue_shard": "shard_64701231_no_411_audio",
+    "catalogue_row": 150
+   },
+   {
+    "batch": "delivery-20251120/no_batch_1",
+    "key": "0df09370-2816-6039-7259-cdead0a36d5d",
+    "consumer_shard": "shard_64701231_no_2063_audio",
+    "consumer_row": 185,
+    "catalogue_shard": "shard_64701231_no_1809_audio",
+    "catalogue_row": 94
+   },
+   {
+    "batch": "delivery-20251120/no_batch_1",
+    "key": "482b7e70-a9e1-7e1b-0d5a-0982ed80a93f",
+    "consumer_shard": "shard_64701231_no_1415_audio",
+    "consumer_row": 81,
+    "catalogue_shard": "shard_64701231_no_1262_audio",
+    "catalogue_row": 161
+   },
+   {
+    "batch": "delivery-20251120/no_batch_1",
+    "key": "512aefed-426b-6b98-c809-df9d07d7b1f1",
+    "consumer_shard": "shard_64701231_no_2063_audio",
+    "consumer_row": 72,
+    "catalogue_shard": "shard_64701231_no_1875_audio",
+    "catalogue_row": 3
+   },
+   {
+    "batch": "delivery-20251120/no_batch_1",
+    "key": "f3cc256b-1154-dcdb-7680-864990d56b35",
+    "consumer_shard": "shard_64701231_no_2063_audio",
+    "consumer_row": 77,
+    "catalogue_shard": "shard_64701231_no_1921_audio",
+    "catalogue_row": 45
+   },
+   {
+    "batch": "delivery-20251120/no_batch_2",
+    "key": "38816a20-3b60-0d76-21a5-c37c72af73cb",
+    "consumer_shard": "shard_64701231_no_2330_audio",
+    "consumer_row": 135,
+    "catalogue_shard": "shard_64701231_no_2165_audio",
+    "catalogue_row": 76
+   },
+   {
+    "batch": "delivery-20251120/no_batch_2",
+    "key": "5f978ffd-b9ed-9718-0a97-5e9975db4a85",
+    "consumer_shard": "shard_64701231_no_2330_audio",
+    "consumer_row": 133,
+    "catalogue_shard": "shard_64701231_no_2249_audio",
+    "catalogue_row": 128
+   },
+   {
+    "batch": "delivery-20251120/no_batch_2",
+    "key": "ba611e04-8cae-b305-caf5-73e58313b850",
+    "consumer_shard": "shard_64701231_no_2330_audio",
+    "consumer_row": 134,
+    "catalogue_shard": "shard_64701231_no_2219_audio",
+    "catalogue_row": 8
+   },
+   {
+    "batch": "delivery-20251120/sk_batch_0",
+    "key": "483490f4-f3ef-bdc0-f1ea-826e63edd20a",
+    "consumer_shard": "shard_64701231_sk_865_audio",
+    "consumer_row": 38,
+    "catalogue_shard": "shard_64701231_sk_475_audio",
+    "catalogue_row": 68
+   },
+   {
+    "batch": "delivery-20251120/sw_batch_0",
+    "key": "954373a3-fa94-851d-9db7-392a8b1ae853",
+    "consumer_shard": "shard_64701231_sw_6_audio",
+    "consumer_row": 155,
+    "catalogue_shard": "shard_64701231_sw_150_audio",
+    "catalogue_row": 266
+   },
+   {
+    "batch": "delivery-20251120/te_batch_0",
+    "key": "97f5de67-6700-1a99-da3c-cc11ac5cd84f",
+    "consumer_shard": "shard_64701231_te_91_audio",
+    "consumer_row": 182,
+    "catalogue_shard": "shard_64701231_te_110_audio",
+    "catalogue_row": 30
+   },
+   {
+    "batch": "delivery-20251120/ur_batch_0",
+    "key": "8c7b605a-a187-aa6f-8f58-50322b450cde",
+    "consumer_shard": "shard_64701231_ur_96_audio",
+    "consumer_row": 67,
+    "catalogue_shard": "shard_64701231_ur_186_audio",
+    "catalogue_row": 22
+   },
+   {
+    "batch": "delivery-20251120/ur_batch_0",
+    "key": "fb423da9-a05b-19ae-a90d-530339b5e393",
+    "consumer_shard": "shard_64701231_ur_215_audio",
+    "consumer_row": 196,
+    "catalogue_shard": "shard_64701231_ur_212_audio",
+    "catalogue_row": 261
+   }
+  ]
+ },
+ "batches": [
+  {
+   "source": "delivery-index/delivery-2025_1M/ja_batch_0/source",
+   "issue": "first-of-16: the old jazh-100k index and the vendor's column shards list only the first episode of each 16-row record batch (catalogue row = 16 x consumer row). Reading audio by row position returned another episode's blob for every row past 0 (1,326 of 1,326). Must be read by key."
+  },
+  {
+   "source": "delivery-index/delivery-2025_1M/ja_batch_0/source/audio_metadata",
+   "issue": "shards with mixed record-batch sizes; the reader rejects them."
+  },
+  {
+   "source": "balanced-500k/delivery-20260120/es_batch_0/source and es_batch_1",
+   "issue": "reordered re-delivery: same keys at different shard/row than the February originals; old own seek-index files held `__missing_<row>_0` placeholder rows (1,359)."
+  },
+  {
+   "source": "delivery-index/delivery-20251120/*",
+   "issue": "seek-index fill of 2026-12-22 left 6 rows with FLAG_PROBE_FAILED and 3 tiny blobs (keys not recorded; scan the rows' flags)."
+  },
+  {
+   "source": "jazh-100k",
+   "issue": "blobs under 128 kB are read whole by the index's byte range (4 of 4,000 sampled; keys not recorded)."
+  }
+ ],
+ "wrong_or_unusual_type_labels": {
+  "note": "From 21,000 random training samples (2026-12-23): episodes whose audio_type label disagrees with the file's first bytes, plus AMR files (the reader's byte-range check did not know '#!AMR' before 2026-12-23) and unlabelled files. Episode keys.",
+  "episodes": [
+   {
+    "source": "delivery-index/delivery-03202026/no_batch_1/source",
+    "shard": "shard_qsMWOThj_no_970_audio",
+    "key": "f5fbce15-1ad6-4c06-8957-93056516af19",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/no_batch_2/source",
+    "shard": "shard_qsMWOThj_no_1238_audio",
+    "key": "a74d8ce3-da3d-4174-9895-6cd6c059f493",
+    "label": "mp3",
+    "first_bytes": "wav",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/am_batch_0/source",
+    "shard": "shard_qsMWOThj_am_1_audio",
+    "key": "e9153d6f-d5bc-4d22-ad83-9fc033a0100d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/am_batch_0/source",
+    "shard": "shard_qsMWOThj_am_15_audio",
+    "key": "79221ab2-0930-4682-af6c-a211f10732c5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_1_audio",
+    "key": "1c79e01d-a98a-f53b-aebc-56a4aabf2c4e",
+    "label": "amr",
+    "first_bytes": "other:2321414d520a3c91",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/hu_batch_0/source",
+    "shard": "shard_qsMWOThj_hu_294_audio",
+    "key": "0f772783-46e1-4f1d-b22a-12918781497f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/cs_batch_2/source",
+    "shard": "shard_qsMWOThj_cs_1542_audio",
+    "key": "f9d2ecb1-88c8-4458-ac98-9c64acb883b5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_35_audio",
+    "key": "efe38d3d-7fef-0280-c36b-05a67d62fea7",
+    "label": "amr",
+    "first_bytes": "other:2321414d520a3c91",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_0_audio",
+    "key": "70fb9a87-5266-fd0c-fb77-d0b90bbc9ac0",
+    "label": "amr",
+    "first_bytes": "other:2321414d520a3ce0",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006620",
+    "key": "8b6a92ddb3d4d98e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001254",
+    "key": "/3f80c8b7a9e424fa",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_4017",
+    "key": "c4cb1ad1-0a4c-4f5c-8c57-3682f1ba8137",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000231",
+    "key": "/98d7191926ebd5f7",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000037",
+    "key": "/7d0bd2931e3ab0c8",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003665",
+    "key": "907d6c55f1132d41",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001511",
+    "key": "/51e9b43314db05f5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2146",
+    "key": "8e338faa-de6a-449a-b687-a2e93e3a5326",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001104",
+    "key": "/d8a70139f156b296",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001652",
+    "key": "/dda5485d38b507a6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006145",
+    "key": "5515bb64a945ca34",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000901",
+    "key": "/28c05fd22278731b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002073",
+    "key": "26a5264eeed0b837",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000531",
+    "key": "/41d959de6e7aea13",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_2836",
+    "key": "245632c6-2c44-40b5-963d-0da927e9523b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002014",
+    "key": "f452507c03cb2aad",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000181",
+    "key": "/6ee23ea5eac909fe",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001472",
+    "key": "/b691016ad64a40f2",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006045",
+    "key": "d19c0df8b0f29a6e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004374",
+    "key": "6f1e792b349323fc",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002751",
+    "key": "cce4e7a1a65a56cd",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000139",
+    "key": "/fed9ddd8d7d5e7c4",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000595",
+    "key": "602143ba4f4c6f38",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2466",
+    "key": "41da8bca-eb36-4aaf-ac84-69161fab5dec",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_001556",
+    "key": "ed70fc50e20792f6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/el_batch_1/source",
+    "shard": "shard_qsMWOThj_el_698_audio",
+    "key": "3f744f2c-319b-4010-b28e-8f95135c264f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001085",
+    "key": "/e10e4ca9d94c983d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001501",
+    "key": "/18fb4f5f51ed2918",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_3567",
+    "key": "bd9a316d-84b5-44f8-b4a0-e707598f8722",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000567",
+    "key": "/021f1d7794cd374f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003225",
+    "key": "860ef874649dad3a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_5428",
+    "key": "e45d87ee-16d5-45ad-99b0-91be68017094",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000083",
+    "key": "/fdd10fcbda3c3077",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003059",
+    "key": "08b72bb1d145283f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004549",
+    "key": "813adb9e1bce71e2",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006068",
+    "key": "4e2cbff994fc659e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_5022",
+    "key": "b5873270-cd14-40fc-a5d5-2245360c2603",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005087",
+    "key": "a0e2c86c0fc9d1c6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000321",
+    "key": "/eaabaa346da7c09b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-3GEWquyj/zh_batch_0/source",
+    "shard": "3GEWquyj_zh_142",
+    "key": "1888377b-fada-4d87-bf4c-856900e6f75d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001525",
+    "key": "/37548f85df214cb0",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006328",
+    "key": "69089abc0354e027",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000727",
+    "key": "/0db256ff6679fe6e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_6042",
+    "key": "a8b8625c-7920-4d2c-8a11-00b43c990e88",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005511",
+    "key": "ba5d49189a7554b7",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001093",
+    "key": "/34256d64f6557d78",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003328",
+    "key": "9ba7487b43778910",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_001033",
+    "key": "1e5faf172514a8a5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001532",
+    "key": "/d0063a09489e4402",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_4616",
+    "key": "cbbd82d7-052d-41dc-a786-88c96ee06aeb",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_3681",
+    "key": "2f8c5468-c5dd-446f-920a-9f1ffb07de4a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000236",
+    "key": "/6ec12eec53f7311d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004541",
+    "key": "f9328f2fb6da2160",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001230",
+    "key": "/d84986864100bbf3",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_001163",
+    "key": "d8eb22c202bd1b4a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000227",
+    "key": "/9d08c60995c203ea",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_1665",
+    "key": "18026e36-1acc-459b-813f-4b7591e675e6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000384",
+    "key": "/89c29b78afa5606f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_3343",
+    "key": "b0eb9616-8496-45a0-856d-aa5acfa052f1",
+    "label": "aac",
+    "first_bytes": "adts-aac",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/cs_batch_2/source",
+    "shard": "shard_qsMWOThj_cs_1377_audio",
+    "key": "7e4f9a31-ad5e-4a08-b012-00bc2ef5113f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001665",
+    "key": "/b4253dbabb00a00e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/am_batch_0/source",
+    "shard": "shard_qsMWOThj_am_1_audio",
+    "key": "22314893-4031-4e5f-9501-df419d7c1349",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-20251120/ha_batch_0/source",
+    "shard": "shard_64701231_ha_23_audio",
+    "key": "408487fb-cc85-718b-3656-09cd1dad2875",
+    "label": "amr",
+    "first_bytes": "other:2321414d520a3c4a",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003928",
+    "key": "ba43a53ccc17d14b",
+    "label": "",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005412",
+    "key": "0f7e159845685b0b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000392",
+    "key": "/f90094b8401d0779",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_5912",
+    "key": "f4915a8d-9c87-4261-8671-88887263d7e4",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_4063",
+    "key": "f9c2ef83-a6fb-42a5-a924-5f2231eaac96",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000384",
+    "key": "/2b47bbc835afe4da",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006846",
+    "key": "c051f61005d2fa5a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004787",
+    "key": "bd4328a538c59915",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001561",
+    "key": "/df60769ba5cc7808",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004297",
+    "key": "4832ee18138ad74d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_1352",
+    "key": "f67c0679-11c3-40c1-8df8-8f0bed1dd53c",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001168",
+    "key": "/97613f02cc7a5e61",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000856",
+    "key": "/fd41ff13ccdd1d10",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001412",
+    "key": "/32c1594b7287fe0a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003288",
+    "key": "998422b63d7239d5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001411",
+    "key": "/4fc939e4051b92f9",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_1340",
+    "key": "e3d9efb8-57bd-4455-8d45-eaa5ddd53563",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001291",
+    "key": "/8d77b97545168ac5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006633",
+    "key": "bfd97697b6eb5eb0",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_663",
+    "key": "0c230a2d-ffa1-40cc-afbb-df3de56e4299",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003489",
+    "key": "7f2ea1eb27bef869",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-3GEWquyj/zh_batch_0/source",
+    "shard": "3GEWquyj_zh_51",
+    "key": "940b6dd8-6351-42fe-8736-16f95c263f02",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005454",
+    "key": "73a9a57ee7d8093b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002190",
+    "key": "99debb06a1660b20",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001353",
+    "key": "/bd1cfa3a892870f5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001581",
+    "key": "/879770f44291d556",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001119",
+    "key": "/3822ee5daa879447",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_4481",
+    "key": "9594a5e2-c51a-451a-853c-363242e6960e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000621",
+    "key": "/785ce1eac4fa6799",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_001782",
+    "key": "876e9dabf1007b15",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001506",
+    "key": "/ff037a050ad8e393",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000446",
+    "key": "/ce3f66dd66b9d7d3",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000148",
+    "key": "/17106d9c85435332",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002321",
+    "key": "bb64432ae8665ae9",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/no_batch_1/source",
+    "shard": "shard_qsMWOThj_no_1143_audio",
+    "key": "bd664c68-2797-4860-95fb-390088e9e7ad",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-03202026/cs_batch_0/source",
+    "shard": "shard_qsMWOThj_cs_371_audio",
+    "key": "2f8c2f13-9466-4a9a-a569-844f4cb5775e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_3610",
+    "key": "d1edbe79-b95f-4e2a-93c5-e51e0a9abfd7",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_2107",
+    "key": "ce07c49f-0b70-42ae-81b6-c80f77c50e05",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000966",
+    "key": "/7f998667e8b6c68e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_6061",
+    "key": "41b21a6e-1d80-4fbe-bec3-12bf7ed95642",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003722",
+    "key": "bd57fca423000a2e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2101",
+    "key": "e18547f9-6740-42f0-b1e5-b137b83c54bc",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_4594",
+    "key": "9ea0c544-3669-4e2c-9905-8cfeb0089b50",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_158",
+    "key": "3f875135-f058-4660-b0b1-42ba90cafdae",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_1970",
+    "key": "b1a857e1-d5bc-4702-912a-b66e68cbafd1",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001043",
+    "key": "/a8c17a0b0087854a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004333",
+    "key": "46c8fef6bfdb600e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001352",
+    "key": "/b30c6ba43e93257e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000880",
+    "key": "/f6c3f56999dabc51",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000155",
+    "key": "e3cbf0c086700886",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000555",
+    "key": "/46a1b081935effc5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000404",
+    "key": "/16bad585a9ebb0ce",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004519",
+    "key": "0082f2ed2d42ca13",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_3332",
+    "key": "7e657c00-9f0e-423d-a5c7-8087b5ae34af",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001095",
+    "key": "/6ea50294a5909ecc",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005419",
+    "key": "0ee79ce238dc6f37",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003697",
+    "key": "6b72d1fa00e6294a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_4479",
+    "key": "13c6b719-93e2-4720-8287-79ba13f7b4e6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_3238",
+    "key": "deaa7257-108b-487e-9246-299e296f03d8",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001425",
+    "key": "/43b753815c65c850",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001562",
+    "key": "/f0a406f53f64c55d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000498",
+    "key": "/619900583b0d9efa",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2380",
+    "key": "2e566f47-55bd-4315-927b-6563e214776c",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001080",
+    "key": "/ce0d287bf0b2e237",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005600",
+    "key": "691f6340ce92508b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_2790",
+    "key": "0fd9c0ca-03ce-4234-a9e6-0b52dce786c8",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005875",
+    "key": "9d00f607fdc088b7",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_3133",
+    "key": "0d5e7d2e-33fc-4877-af96-60ac539ba838",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000775",
+    "key": "a6573756e646a313",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000215",
+    "key": "/372c4ef2c2a4fe1b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003653",
+    "key": "62baa68819fc326a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_728",
+    "key": "fb38a929-1fc6-455d-934d-c4ded777df23",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000689",
+    "key": "/074b624fae415f80",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001140",
+    "key": "/902f9fd0441a1a5a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000452",
+    "key": "7a2a03dd55402ff4",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000583",
+    "key": "/2431cf8e4bbdc91a",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001587",
+    "key": "/9849fc08953dacb6",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_3007",
+    "key": "f55abc6a-48e4-4063-9579-10cefea326bb",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005079",
+    "key": "eece61c35cd015f8",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000627",
+    "key": "/bfd5b8153d6bb0bf",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005052",
+    "key": "96b2a56f3cf5681e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005594",
+    "key": "e554bb6f3bc13498",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000660",
+    "key": "/c7ba1ea57cfbb383",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000374",
+    "key": "4fc8b72fa3157686",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_4937",
+    "key": "65c49b90-ef41-4a9c-8637-ed5bcc1ac567",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "shard": "NIwoKRD7_zh_233",
+    "key": "aa8f083e-c2aa-494c-ba3c-0a973ff8a489",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000741",
+    "key": "/5bb56ba73d9cca1c",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000879",
+    "key": "/492ebb7728e942a4",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_2753",
+    "key": "998d4ec8-5733-48ae-a38f-5e8017ed5b03",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002799",
+    "key": "93a827d0a44432e9",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-05-lOKmHD6n/zh_batch_0/source",
+    "shard": "lOKmHD6n_zh_2696",
+    "key": "54c2a49f-c02a-4b35-8a17-fba063f7d3e6",
+    "label": "m4a",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004746",
+    "key": "55fcc2483a063a31",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000288",
+    "key": "/0f446c3b7e2b29d4",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_3219",
+    "key": "28431532-d9dc-4190-8636-518a6c15bba2",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_2163",
+    "key": "658a90a2-c0b7-4e5a-8508-b1dd6e8fcfc5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006378",
+    "key": "3fae7bb19dce9a3e",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006912",
+    "key": "49f26ad110f3a98c",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001306",
+    "key": "/fc02034b6067dd74",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001537",
+    "key": "/76bbaa6771f63810",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_004013",
+    "key": "e8df45586b505b45",
+    "label": "",
+    "first_bytes": "mp3(id3)",
+    "stored_row": "scan-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000592",
+    "key": "/94425ab0eb207b00",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006575",
+    "key": "cd37093fc7791a2f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001155",
+    "key": "/9ebd97a49ad8d0bd",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_000374",
+    "key": "4fc8b72fa3157686",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005841",
+    "key": "2b481b9d8fed9c57",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001075",
+    "key": "/6141b4f8c0f5cb43",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005665",
+    "key": "4bcc2e4fe3755c04",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000413",
+    "key": "/d6577e477c3d207f",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003181",
+    "key": "c3a0e4d5c4cc29d3",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002878",
+    "key": "7aab5b21eb6d3c61",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "shard": "06rksNdy_zh_1878",
+    "key": "f507d9ba-6a7a-4708-b223-1cf44a64442b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_005789",
+    "key": "c11623b8738e4fe5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001256",
+    "key": "/3e4fd7f8ffb34446",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001334",
+    "key": "/ac4d25c1f4080464",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006642",
+    "key": "b1adaf8fd06ca6a9",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001069",
+    "key": "/115a3b9024a21f83",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_001129",
+    "key": "/6aff6414f1414d9b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "shard": "audio_000540",
+    "key": "/b6ffac030f438d16",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006742",
+    "key": "d75fd688a03e424d",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006463",
+    "key": "375dc73546a9afe5",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "shard": "audio_006628",
+    "key": "5c299ede019110be",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003948",
+    "key": "17ec9511fda69fd7",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003148",
+    "key": "9adc4b98bad0b653",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_001624",
+    "key": "343a7e9230a17273",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "shard": "audio_003793",
+    "key": "502d3e4b15b56d0b",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row"
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "shard": "audio_002277",
+    "key": "018774070b298264",
+    "label": "mp3",
+    "first_bytes": "mp4",
+    "stored_row": "mp4-row+clock"
+   }
+  ]
+ },
+ "mp4_labelled_mp3_reread_2026_12_23": {
+  "note": "48 mp4 files labelled mp3, 2 s reads at up to 9 positions, 16 and 24 kHz, against a decode from the start. Keys of not_exact are 'rate|t_start|row' with row = stored (catalogue row), scan (rebuilt as the label said), mp4 (rebuilt as mp4, current builder), none (no index); values are ms late, or 'corr x' / null when the crop could not be matched. A correct reader and index give an empty not_exact.",
+  "files": [
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "375dc73546a9afe5",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 575.7,
+    "reads": 64,
+    "not_exact": {
+     "16000|333.33|scan": -0.1,
+     "16000|333.33|none": -0.1,
+     "16000|431.75|scan": -0.1,
+     "16000|431.75|none": -0.1
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/df60769ba5cc7808",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 868.7,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/34256d64f6557d78",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "key": "602143ba4f4c6f38",
+    "stored_row": "mp4-row",
+    "seconds_checked": 655.1,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "key": "f452507c03cb2aad",
+    "stored_row": "mp4-row",
+    "seconds_checked": 953.7,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "key": "a6573756e646a313",
+    "stored_row": "mp4-row",
+    "seconds_checked": 719.0,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/3e4fd7f8ffb34446",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/2431cf8e4bbdc91a",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "key": "018774070b298264",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 504.9,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "key": "65c49b90-ef41-4a9c-8637-ed5bcc1ac567",
+    "stored_row": "mp4-row",
+    "seconds_checked": 462.1,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "key": "cbbd82d7-052d-41dc-a786-88c96ee06aeb",
+    "stored_row": "mp4-row",
+    "seconds_checked": 533.8,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "key": "28431532-d9dc-4190-8636-518a6c15bba2",
+    "stored_row": "mp4-row",
+    "seconds_checked": 601.1,
+    "reads": 64,
+    "not_exact": {
+     "16000|17.3|stored": "corr 0.54",
+     "16000|17.3|scan": "corr 0.54",
+     "16000|17.3|mp4": "corr 0.54",
+     "16000|17.3|none": "corr 0.54",
+     "24000|17.3|stored": "corr 0.54",
+     "24000|17.3|scan": "corr 0.54",
+     "24000|17.3|mp4": "corr 0.54",
+     "24000|17.3|none": "corr 0.54"
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/9ebd97a49ad8d0bd",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/bfd5b8153d6bb0bf",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/d0063a09489e4402",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "bfd97697b6eb5eb0",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1487.4,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|stored": 13.2,
+     "16000|17.3|scan": 13.2,
+     "16000|17.3|none": 13.2,
+     "16000|61.7|stored": 13.2,
+     "16000|61.7|scan": 13.2,
+     "16000|61.7|none": 13.2,
+     "16000|333.33|stored": 13.2,
+     "16000|333.33|scan": 13.2,
+     "16000|333.33|none": 13.2,
+     "16000|371.86|stored": 13.1,
+     "16000|371.86|scan": 13.1,
+     "16000|371.86|none": 13.1,
+     "16000|743.72|stored": 13.2,
+     "16000|743.72|scan": 13.2,
+     "16000|743.72|none": 13.2,
+     "16000|901.1|stored": 13.2,
+     "16000|901.1|scan": 13.2,
+     "16000|901.1|none": 13.2,
+     "16000|1115.59|stored": 13.2,
+     "16000|1115.59|scan": 13.2,
+     "16000|1115.59|none": 13.2,
+     "16000|1475.05|stored": 13.2,
+     "16000|1475.05|scan": 13.2,
+     "16000|1475.05|none": 13.2,
+     "24000|17.3|stored": 13.2,
+     "24000|17.3|scan": 13.2,
+     "24000|17.3|none": 13.2,
+     "24000|61.7|stored": 13.2,
+     "24000|61.7|scan": 13.2,
+     "24000|61.7|none": 13.2,
+     "24000|333.33|stored": 13.2,
+     "24000|333.33|scan": 13.2,
+     "24000|333.33|none": 13.2,
+     "24000|371.86|stored": 13.2,
+     "24000|371.86|scan": 13.2,
+     "24000|371.86|none": 13.2,
+     "24000|743.72|stored": 13.2,
+     "24000|743.72|scan": 13.2,
+     "24000|743.72|none": 13.2,
+     "24000|901.1|stored": 13.2,
+     "24000|901.1|scan": 13.2,
+     "24000|901.1|none": 13.2,
+     "24000|1115.59|stored": 13.2,
+     "24000|1115.59|scan": 13.2,
+     "24000|1115.59|none": 13.2,
+     "24000|1475.05|stored": 13.2,
+     "24000|1475.05|scan": 13.2,
+     "24000|1475.05|none": 13.2
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "key": "0082f2ed2d42ca13",
+    "stored_row": "mp4-row",
+    "seconds_checked": 600.2,
+    "reads": 64,
+    "not_exact": {
+     "16000|333.33|stored": -0.1,
+     "16000|333.33|scan": -0.1,
+     "16000|333.33|none": -0.1
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "cd37093fc7791a2f",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|61.7|stored": 20.2,
+     "16000|61.7|scan": 20.2,
+     "16000|61.7|none": 20.2,
+     "16000|333.33|stored": 20.1,
+     "16000|333.33|scan": 20.1,
+     "16000|333.33|none": 20.1,
+     "16000|375.0|stored": "corr 0.04",
+     "16000|375.0|scan": "corr 0.04",
+     "16000|375.0|mp4": "corr 0.04",
+     "16000|375.0|none": "corr 0.04",
+     "16000|750.0|stored": 20.1,
+     "16000|750.0|scan": 20.1,
+     "16000|750.0|none": 20.1,
+     "16000|901.1|stored": 20.1,
+     "16000|901.1|scan": 20.1,
+     "16000|901.1|none": 20.1,
+     "16000|1125.0|stored": 20.1,
+     "16000|1125.0|scan": 20.1,
+     "16000|1125.0|none": 20.1,
+     "16000|1487.6|stored": 20.1,
+     "16000|1487.6|scan": 20.1,
+     "16000|1487.6|none": 20.1,
+     "24000|61.7|stored": 20.1,
+     "24000|61.7|scan": 20.1,
+     "24000|61.7|none": 20.1,
+     "24000|333.33|stored": 20.1,
+     "24000|333.33|scan": 20.1,
+     "24000|333.33|none": 20.1,
+     "24000|375.0|stored": "corr 0.04",
+     "24000|375.0|scan": "corr 0.04",
+     "24000|375.0|mp4": "corr 0.04",
+     "24000|375.0|none": "corr 0.04",
+     "24000|750.0|stored": 20.1,
+     "24000|750.0|scan": 20.1,
+     "24000|750.0|none": 20.1,
+     "24000|901.1|stored": 20.1,
+     "24000|901.1|scan": 20.1,
+     "24000|901.1|none": 20.1,
+     "24000|1125.0|stored": 20.1,
+     "24000|1125.0|scan": 20.1,
+     "24000|1125.0|none": 20.1,
+     "24000|1487.6|stored": 20.2,
+     "24000|1487.6|scan": 20.2,
+     "24000|1487.6|none": 20.2
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/18fb4f5f51ed2918",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|scan": 10.0,
+     "16000|17.3|none": 10.0,
+     "16000|61.7|scan": 9.0,
+     "16000|61.7|none": 9.0,
+     "16000|333.33|scan": 20.0,
+     "16000|333.33|none": 20.0,
+     "16000|375.0|scan": 9.0,
+     "16000|375.0|none": 9.0,
+     "16000|750.0|scan": 21.0,
+     "16000|750.0|none": 21.0,
+     "16000|901.1|scan": 9.0,
+     "16000|901.1|none": 9.0,
+     "16000|1125.0|scan": 20.0,
+     "16000|1125.0|none": 20.0,
+     "16000|1487.6|scan": 20.0,
+     "16000|1487.6|none": 20.0,
+     "24000|17.3|scan": 10.0,
+     "24000|17.3|none": 10.0,
+     "24000|61.7|scan": 9.0,
+     "24000|61.7|none": 9.0,
+     "24000|333.33|scan": 20.0,
+     "24000|333.33|none": 20.0,
+     "24000|375.0|scan": 9.0,
+     "24000|375.0|none": 9.0,
+     "24000|750.0|scan": 21.0,
+     "24000|750.0|none": 21.0,
+     "24000|901.1|scan": 9.0,
+     "24000|901.1|none": 9.0,
+     "24000|1125.0|scan": 20.0,
+     "24000|1125.0|none": 20.0,
+     "24000|1487.6|scan": 20.0,
+     "24000|1487.6|none": 20.0
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/e10e4ca9d94c983d",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|scan": 36.9,
+     "16000|17.3|none": 36.9,
+     "16000|61.7|scan": 36.9,
+     "16000|61.7|none": 36.9,
+     "16000|333.33|scan": 77.8,
+     "16000|333.33|none": 77.8,
+     "16000|375.0|scan": 77.8,
+     "16000|375.0|none": 77.8,
+     "16000|750.0|scan": 77.8,
+     "16000|750.0|none": 77.8,
+     "16000|901.1|scan": 77.7,
+     "16000|901.1|none": 77.7,
+     "16000|1125.0|scan": 77.8,
+     "16000|1125.0|none": 77.8,
+     "16000|1487.6|scan": 77.8,
+     "16000|1487.6|none": 77.8,
+     "24000|17.3|scan": 36.9,
+     "24000|17.3|none": 36.9,
+     "24000|61.7|scan": 36.9,
+     "24000|61.7|none": 36.9,
+     "24000|333.33|scan": 77.8,
+     "24000|333.33|none": 77.8,
+     "24000|375.0|scan": 77.8,
+     "24000|375.0|none": 77.8,
+     "24000|750.0|scan": 77.8,
+     "24000|750.0|none": 77.8,
+     "24000|901.1|scan": 77.8,
+     "24000|901.1|none": 77.8,
+     "24000|1125.0|scan": 77.8,
+     "24000|1125.0|none": 77.8,
+     "24000|1487.6|scan": 77.8,
+     "24000|1487.6|none": 77.8
+    }
+   },
+   {
+    "source": "delivery-index/delivery-03202026/am_batch_0/source",
+    "key": "22314893-4031-4e5f-9501-df419d7c1349",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|scan": 43.4,
+     "16000|17.3|none": 43.4,
+     "16000|61.7|scan": 43.4,
+     "16000|61.7|none": 43.4,
+     "16000|333.33|scan": 43.4,
+     "16000|333.33|none": 43.4,
+     "16000|375.0|scan": 43.4,
+     "16000|375.0|none": 43.4,
+     "16000|750.0|scan": 43.4,
+     "16000|750.0|none": 43.4,
+     "16000|901.1|scan": 43.4,
+     "16000|901.1|none": 43.4,
+     "16000|1125.0|scan": 43.4,
+     "16000|1125.0|none": 43.4,
+     "16000|1487.6|scan": 43.4,
+     "16000|1487.6|none": 43.4,
+     "24000|17.3|scan": 43.4,
+     "24000|17.3|none": 43.4,
+     "24000|61.7|scan": 43.4,
+     "24000|61.7|none": 43.4,
+     "24000|333.33|scan": 43.4,
+     "24000|333.33|none": 43.4,
+     "24000|375.0|scan": 43.4,
+     "24000|375.0|none": 43.4,
+     "24000|750.0|scan": 43.4,
+     "24000|750.0|none": 43.4,
+     "24000|901.1|scan": 43.4,
+     "24000|901.1|none": 43.4,
+     "24000|1125.0|scan": 43.4,
+     "24000|1125.0|none": 43.4,
+     "24000|1487.6|scan": 43.4,
+     "24000|1487.6|none": 43.4
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/6ee23ea5eac909fe",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|stored": 1.0,
+     "16000|17.3|scan": 1.0,
+     "16000|17.3|mp4": 1.0,
+     "16000|17.3|none": 1.0,
+     "16000|61.7|stored": 1.0,
+     "16000|61.7|scan": 1.0,
+     "16000|61.7|mp4": 1.0,
+     "16000|61.7|none": 1.0,
+     "16000|375.0|stored": 1.0,
+     "16000|375.0|scan": 1.0,
+     "16000|375.0|mp4": 1.0,
+     "16000|375.0|none": 1.0,
+     "16000|750.0|stored": 10.0,
+     "16000|750.0|scan": 10.0,
+     "16000|750.0|mp4": 10.0,
+     "16000|750.0|none": 10.0,
+     "16000|901.1|stored": 10.0,
+     "16000|901.1|scan": 10.0,
+     "16000|901.1|mp4": 10.0,
+     "16000|901.1|none": 10.0,
+     "16000|1125.0|stored": 9.0,
+     "16000|1125.0|scan": 9.0,
+     "16000|1125.0|mp4": 9.0,
+     "16000|1125.0|none": 9.0,
+     "16000|1487.6|stored": 9.0,
+     "16000|1487.6|scan": 9.0,
+     "16000|1487.6|mp4": 9.0,
+     "16000|1487.6|none": 9.0,
+     "24000|17.3|stored": 1.0,
+     "24000|17.3|scan": 1.0,
+     "24000|17.3|mp4": 1.0,
+     "24000|17.3|none": 1.0,
+     "24000|61.7|stored": 1.0,
+     "24000|61.7|scan": 1.0,
+     "24000|61.7|mp4": 1.0,
+     "24000|61.7|none": 1.0,
+     "24000|375.0|stored": 1.0,
+     "24000|375.0|scan": 1.0,
+     "24000|375.0|mp4": 1.0,
+     "24000|375.0|none": 1.0,
+     "24000|750.0|stored": 10.0,
+     "24000|750.0|scan": 10.0,
+     "24000|750.0|mp4": 10.0,
+     "24000|750.0|none": 10.0,
+     "24000|901.1|stored": 10.0,
+     "24000|901.1|scan": 10.0,
+     "24000|901.1|mp4": 10.0,
+     "24000|901.1|none": 10.0,
+     "24000|1125.0|stored": 9.0,
+     "24000|1125.0|scan": 9.0,
+     "24000|1125.0|mp4": 9.0,
+     "24000|1125.0|none": 9.0,
+     "24000|1487.6|stored": 9.0,
+     "24000|1487.6|scan": 9.0,
+     "24000|1487.6|mp4": 9.0,
+     "24000|1487.6|none": 9.0
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "key": "4832ee18138ad74d",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "691f6340ce92508b",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/0db256ff6679fe6e",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/51e9b43314db05f5",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/ce0d287bf0b2e237",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 967.9,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "key": "860ef874649dad3a",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1471.9,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-03202026/no_batch_1/source",
+    "key": "f5fbce15-1ad6-4c06-8957-93056516af19",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|333.33|stored": -0.1,
+     "16000|333.33|scan": -0.1,
+     "16000|333.33|mp4": -0.1,
+     "16000|333.33|none": -0.1,
+     "16000|375.0|stored": -0.1,
+     "16000|375.0|scan": -0.1,
+     "16000|375.0|mp4": -0.1,
+     "16000|375.0|none": -0.1,
+     "16000|1487.6|stored": -0.1,
+     "16000|1487.6|scan": -0.1,
+     "16000|1487.6|mp4": -0.1,
+     "16000|1487.6|none": -0.1
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "a0e2c86c0fc9d1c6",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|3.0|stored": "corr 0.77",
+     "16000|3.0|scan": "corr 0.77",
+     "16000|3.0|mp4": "corr 0.77",
+     "16000|3.0|none": "corr 0.77",
+     "16000|17.3|stored": 28.9,
+     "16000|17.3|scan": 28.9,
+     "16000|17.3|none": 28.9,
+     "16000|61.7|stored": 28.9,
+     "16000|61.7|scan": 28.9,
+     "16000|61.7|none": 28.9,
+     "16000|333.33|stored": 69.7,
+     "16000|333.33|scan": 69.7,
+     "16000|333.33|none": 69.7,
+     "16000|375.0|stored": 69.6,
+     "16000|375.0|scan": 69.6,
+     "16000|375.0|none": 69.6,
+     "16000|750.0|stored": 69.6,
+     "16000|750.0|scan": 69.6,
+     "16000|750.0|none": 69.6,
+     "16000|901.1|stored": 69.6,
+     "16000|901.1|scan": 69.6,
+     "16000|901.1|none": 69.6,
+     "16000|1125.0|stored": 69.6,
+     "16000|1125.0|scan": 69.6,
+     "16000|1125.0|none": 69.6,
+     "16000|1487.6|stored": 69.6,
+     "16000|1487.6|scan": 69.6,
+     "16000|1487.6|none": 69.6,
+     "24000|3.0|stored": "corr 0.77",
+     "24000|3.0|scan": "corr 0.77",
+     "24000|3.0|mp4": "corr 0.77",
+     "24000|3.0|none": "corr 0.77",
+     "24000|17.3|stored": 28.8,
+     "24000|17.3|scan": 28.8,
+     "24000|17.3|none": 28.8,
+     "24000|61.7|stored": 28.8,
+     "24000|61.7|scan": 28.8,
+     "24000|61.7|none": 28.8,
+     "24000|333.33|stored": 69.7,
+     "24000|333.33|scan": 69.7,
+     "24000|333.33|none": 69.7,
+     "24000|375.0|stored": 69.7,
+     "24000|375.0|scan": 69.7,
+     "24000|375.0|none": 69.7,
+     "24000|750.0|stored": 69.7,
+     "24000|750.0|scan": 69.7,
+     "24000|750.0|none": 69.7,
+     "24000|901.1|stored": 69.6,
+     "24000|901.1|scan": 69.6,
+     "24000|901.1|none": 69.6,
+     "24000|1125.0|stored": 69.7,
+     "24000|1125.0|scan": 69.7,
+     "24000|1125.0|none": 69.7,
+     "24000|1487.6|stored": 69.7,
+     "24000|1487.6|scan": 69.7,
+     "24000|1487.6|none": 69.7
+    }
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/c7ba1ea57cfbb383",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1204.5,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/9849fc08953dacb6",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 629.6,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/5bb56ba73d9cca1c",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_2/source",
+    "key": "c11623b8738e4fe5",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|3.0|stored": null,
+     "16000|3.0|scan": null,
+     "16000|3.0|mp4": null,
+     "16000|3.0|none": null,
+     "16000|17.3|stored": null,
+     "16000|17.3|scan": null,
+     "16000|17.3|mp4": null,
+     "16000|17.3|none": null,
+     "24000|3.0|stored": null,
+     "24000|3.0|scan": null,
+     "24000|3.0|mp4": null,
+     "24000|3.0|none": null,
+     "24000|17.3|stored": null,
+     "24000|17.3|scan": null,
+     "24000|17.3|mp4": null,
+     "24000|17.3|none": null
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "key": "998422b63d7239d5",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1193.3,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "key": "18026e36-1acc-459b-813f-4b7591e675e6",
+    "stored_row": "mp4-row",
+    "seconds_checked": 603.8,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/8d77b97545168ac5",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/6ea50294a5909ecc",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/dda5485d38b507a6",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/b6ffac030f438d16",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {
+     "16000|17.3|stored": -14.0,
+     "16000|17.3|scan": -14.0,
+     "16000|17.3|mp4": -14.0,
+     "16000|17.3|none": -14.0,
+     "16000|61.7|stored": -14.0,
+     "16000|61.7|scan": -14.0,
+     "16000|61.7|mp4": -14.0,
+     "16000|61.7|none": -14.0,
+     "16000|333.33|stored": -14.0,
+     "16000|333.33|scan": -14.0,
+     "16000|333.33|mp4": -14.0,
+     "16000|333.33|none": -14.0,
+     "16000|375.0|stored": -3.0,
+     "16000|375.0|scan": -3.0,
+     "16000|375.0|mp4": -3.0,
+     "16000|375.0|none": -3.0,
+     "16000|750.0|stored": 8.0,
+     "16000|750.0|scan": 8.0,
+     "16000|750.0|mp4": 8.0,
+     "16000|750.0|none": 8.0,
+     "16000|901.1|stored": -3.0,
+     "16000|901.1|scan": -3.0,
+     "16000|901.1|mp4": -3.0,
+     "16000|901.1|none": -3.0,
+     "16000|1125.0|stored": -3.0,
+     "16000|1125.0|scan": -3.0,
+     "16000|1125.0|mp4": -3.0,
+     "16000|1125.0|none": -3.0,
+     "16000|1487.6|stored": 7.0,
+     "16000|1487.6|scan": 7.0,
+     "16000|1487.6|mp4": 7.0,
+     "16000|1487.6|none": 7.0,
+     "24000|17.3|stored": -14.0,
+     "24000|17.3|scan": -14.0,
+     "24000|17.3|mp4": -14.0,
+     "24000|17.3|none": -14.0,
+     "24000|61.7|stored": -14.0,
+     "24000|61.7|scan": -14.0,
+     "24000|61.7|mp4": -14.0,
+     "24000|61.7|none": -14.0,
+     "24000|333.33|stored": -14.0,
+     "24000|333.33|scan": -14.0,
+     "24000|333.33|mp4": -14.0,
+     "24000|333.33|none": -14.0,
+     "24000|375.0|stored": -3.0,
+     "24000|375.0|scan": -3.0,
+     "24000|375.0|mp4": -3.0,
+     "24000|375.0|none": -3.0,
+     "24000|750.0|stored": 8.0,
+     "24000|750.0|scan": 8.0,
+     "24000|750.0|mp4": 8.0,
+     "24000|750.0|none": 8.0,
+     "24000|901.1|stored": -3.0,
+     "24000|901.1|scan": -3.0,
+     "24000|901.1|mp4": -3.0,
+     "24000|901.1|none": -3.0,
+     "24000|1125.0|stored": -3.0,
+     "24000|1125.0|scan": -3.0,
+     "24000|1125.0|mp4": -3.0,
+     "24000|1125.0|none": -3.0,
+     "24000|1487.6|stored": 7.0,
+     "24000|1487.6|scan": 7.0,
+     "24000|1487.6|mp4": 7.0,
+     "24000|1487.6|none": 7.0
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_1/source",
+    "key": "62baa68819fc326a",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1020.4,
+    "reads": 72,
+    "not_exact": {
+     "16000|61.7|stored": "corr 0.44",
+     "16000|61.7|scan": "corr 0.44",
+     "16000|61.7|mp4": "corr 0.44",
+     "16000|61.7|none": "corr 0.44",
+     "16000|255.09|stored": 32.1,
+     "16000|255.09|scan": 32.1,
+     "16000|255.09|none": 32.1,
+     "16000|333.33|stored": 72.1,
+     "16000|333.33|scan": 72.1,
+     "16000|333.33|none": 72.1,
+     "16000|510.19|stored": 186.5,
+     "16000|510.19|scan": 186.5,
+     "16000|510.19|none": 186.5,
+     "16000|765.28|stored": 340.1,
+     "16000|765.28|scan": 340.1,
+     "16000|765.28|none": 340.1,
+     "16000|901.1|stored": 381.7,
+     "16000|901.1|scan": 381.7,
+     "16000|901.1|none": 381.7,
+     "16000|1007.98|stored": 435.7,
+     "16000|1007.98|scan": 435.7,
+     "16000|1007.98|none": 435.7,
+     "24000|61.7|stored": "corr 0.44",
+     "24000|61.7|scan": "corr 0.44",
+     "24000|61.7|mp4": "corr 0.44",
+     "24000|61.7|none": "corr 0.44",
+     "24000|255.09|stored": 32.1,
+     "24000|255.09|scan": 32.1,
+     "24000|255.09|none": 32.1,
+     "24000|333.33|stored": 72.2,
+     "24000|333.33|scan": 72.2,
+     "24000|333.33|none": 72.2,
+     "24000|510.19|stored": 186.5,
+     "24000|510.19|scan": 186.5,
+     "24000|510.19|none": 186.5,
+     "24000|765.28|stored": 340.1,
+     "24000|765.28|scan": 340.1,
+     "24000|765.28|none": 340.1,
+     "24000|901.1|stored": 381.7,
+     "24000|901.1|scan": 381.7,
+     "24000|901.1|none": 381.7,
+     "24000|1007.98|stored": 435.7,
+     "24000|1007.98|scan": 435.7,
+     "24000|1007.98|none": 435.7
+    }
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-NIwoKRD7/zh_batch_0/source",
+    "key": "245632c6-2c44-40b5-963d-0da927e9523b",
+    "stored_row": "mp4-row",
+    "seconds_checked": 648.5,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/d84986864100bbf3",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/b4253dbabb00a00e",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-podcasts/zh_batch_0/source",
+    "key": "/879770f44291d556",
+    "stored_row": "mp4-row+clock",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "key": "deaa7257-108b-487e-9246-299e296f03d8",
+    "stored_row": "mp4-row",
+    "seconds_checked": 948.7,
+    "reads": 72,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2026-03-04-06rksNdy/zh_batch_0/source",
+    "key": "f55abc6a-48e4-4063-9579-10cefea326bb",
+    "stored_row": "mp4-row",
+    "seconds_checked": 610.1,
+    "reads": 64,
+    "not_exact": {}
+   },
+   {
+    "source": "delivery-index/delivery-2025_podcasts/ja_batch_0/source",
+    "key": "99debb06a1660b20",
+    "stored_row": "mp4-row",
+    "seconds_checked": 1500.0,
+    "reads": 72,
+    "not_exact": {}
+   }
+  ]
+ }
+}

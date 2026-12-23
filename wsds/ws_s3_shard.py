@@ -269,7 +269,8 @@ class WSS3Shard(WSShardInterface):
         # the shard (delivery-2025_podcasts ja). None sends the caller to the row path, which reads the shard's own metadata.
         h = bytes(lb.read_range(0, min(16, int(length))))
         known = (h[:3] == b"ID3" or (len(h) > 1 and h[0] == 0xFF and h[1] & 0xE0 == 0xE0) or h[4:8] == b"ftyp"
-                 or h[:4] in (b"OggS", b"fLaC", b"RIFF", b"FORM", b"\x1a\x45\xdf\xa3"))
+                 or h[:4] in (b"OggS", b"fLaC", b"RIFF", b"FORM", b"\x1a\x45\xdf\xa3")
+                 or h[:5] == b"#!AMR")     # ~4% of delivery-20251120 ha_batch_0: took the row path until 2026-12-23
         if not known:
             return None
         return decode_sample(column, lb)

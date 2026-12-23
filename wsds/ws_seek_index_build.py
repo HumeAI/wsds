@@ -817,7 +817,11 @@ def index_row(lb, key, audio_type=None, probe_share=PROBE_SHARE, stats=None, min
         if lb.length <= 0:
             return dict(EMPTY_INDEX)
         return {**EMPTY_INDEX, "audio_offset": int(lb.offset), "audio_length": int(lb.length)}
-    if atype in MOOV_TYPES or (atype not in SCAN_TYPES and lb.read_range(4, 8) == b"ftyp"):
+    # The file's own first bytes decide, not the audio_type label: 4.0% of jazh-100k training
+    # samples carry a wrong one (mp4 labelled mp3 in the podcast deliveries, 2026-12-23). A
+    # mislabelled mp4 that was scanned got no sample clock, and read 9-78 ms off wherever its
+    # container clock disagrees with the decoder (3 of 24 such files).
+    if bytes(lb.read_range(4, 8)) == b"ftyp" or atype in MOOV_TYPES:
         idx = build_index_for_mp4(lb, lb.offset, lb.length, resolution)
         if idx is not None:
             stats["mp4"] = stats.get("mp4", 0) + 1
