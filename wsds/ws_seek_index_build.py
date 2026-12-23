@@ -509,12 +509,17 @@ def probe_index(src, idx, tol=PROBE_TOL_S, sr=16000, win=0.5, pad=1.0):
 # ---- builders ---------------------------------------------------------------------------
 def build_index_for_mp4(lb, audio_offset, blob_len, resolution=SLOT):
     """mp4/m4a blob behind a LazyBuffer: box headers + the moov via ranged reads -> index row.
-    None when the moov is not within the first 16 MB (the caller then scans the blob)."""
+    The moov is found by walking the top-level boxes, each of which states its own size, so a
+    moov at the END of the file (not faststart) costs one 16-byte read per box, wherever it is.
+    Until 2026-12-23 the walk stopped 16 MB in; such files were scanned instead and never got a
+    sample clock. None when there is no moov (the caller then scans the blob)."""
     lb.read_range(0, min(MP4_SNIFF_BYTES, blob_len))       # sniff only; the moov is pointed at, not stored
     pos = 0
     moov = None
     moov_rel = moov_size = 0
-    while pos + 8 <= blob_len and pos < (16 << 20):
+    # No bound on the walk: every hop advances by at least a box header, and at its worst (a box
+    # per cache block) it reads what the fallback scan would read anyway.
+    while pos + 8 <= blob_len:
         h = lb.read_range(pos, min(pos + 16, blob_len))
         if len(h) < 8:
             break

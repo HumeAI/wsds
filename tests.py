@@ -694,6 +694,35 @@ class SeekIndexBuildTest(SeekAccuracyTest):
         self.assertEqual((stats["right"].get("mp4"), stats["right"].get("scan")), (1, 1))
         self.assertEqual(rows["wrong"], rows["right"])
 
+    def test_moov_at_the_end_past_16_mb_is_still_indexed_as_mp4(self):
+        """A moov far into the file is found by walking the boxes; the row points at it."""
+        from wsds.ws_seek_index_build import build_index_for_mp4
+
+        if "mp4" not in self.encoded:
+            self.skipTest("no encoder")
+        blob = self.encoded["mp4"]
+        boxes, pos = [], 0
+        while pos + 8 <= len(blob):
+            size = int.from_bytes(blob[pos:pos + 4], "big")
+            boxes.append((blob[pos + 4:pos + 8], pos, size))
+            pos += size
+        if boxes[-1][0] != b"moov":
+            self.skipTest("encoder wrote the moov first")
+        pad = 17 << 20                                           # a `free` box between the audio and the moov
+        moov_at = boxes[-1][1]
+        far = blob[:moov_at] + pad.to_bytes(4, "big") + b"free" + bytes(pad - 8) + blob[moov_at:]
+
+        class Buf:
+            offset, length = 0, len(far)
+
+            def read_range(self, a, b):
+                return far[a:b]
+
+        row = build_index_for_mp4(Buf(), 0, len(far), 16 * 1024)
+        self.assertIsNotNone(row)
+        self.assertEqual((row["moov_offset"], row["moov_size"]), (moov_at + pad, boxes[-1][2]))
+        self.assertGreater(len(row["seek_pos"]), 1)
+
     # the inherited accuracy tests are not re-run here
     test_mp3 = test_ogg_opus = test_mp4_aac = test_failed_probe_reads_from_the_start = None
 
