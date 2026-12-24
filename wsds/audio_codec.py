@@ -38,6 +38,9 @@ class AudioDecoder:
         # (OGG vorbis needs none of this: granule-derived pts + humecodec's
         # post-seek transition-frame fix make it sample-exact.)
         self._in_matroska = in_matroska
+        # Nothing decoded or seeked yet. Opus in webm only decodes its first packet on such a
+        # decoder (see the rewind in get_samples_played_in_range).
+        self._fresh = True
         self._matroska_vorbis = in_matroska and codec_name == 'vorbis'
         self._pts_offset_samples = None
         # Raw MPEG audio formats: no native seek table, and the demuxer's
@@ -133,8 +136,15 @@ class AudioDecoder:
         # (returns EPERM) any target below the demuxer's first index entry, and
         # after a deep seeded crop the index only has entries near past targets
         # — seeking back to 0 then needs the pts-0 seed point to exist.
-        self._seed_around(seek_target)
-        self.reader.seek(seek_target, "key")
+        # Opus in webm: the stream's first packet has a negative pts (-7 ms, it carries the
+        # pre-skip), no seek mode returns to it (a rewind to 0 lands on the SECOND packet, negative
+        # targets are refused), so a decoder that has not been used yet is left where it is: only
+        # then does a read from the start include the first 20 ms.
+        opus_webm = self._in_matroska and self.metadata.codec == 'opus'
+        if not (read_from_start and opus_webm and self._fresh):
+            self._seed_around(seek_target)
+            self.reader.seek(seek_target, "key")
+        first_use, self._fresh = self._fresh, False
 
         chunks = []
         eof = False
@@ -181,8 +191,15 @@ class AudioDecoder:
             # samples a fresh decoder discards, stamped with a negative pts (-6.5 ms). Counting
             # from 0 then returned every such crop 6.5 ms early.
             chunk0_pts = min(0.0, chunks[0].pts)
+            # ...and after such a rewind an Opus stream in webm starts AFTER 0 (see above): the
+            # first chunk begins with the second packet and says so in its pts (0.021). Counting
+            # from 0 returned every crop that starts before 5 s 20 ms off (all 8 webm files tried
+            # in delivery-06242026/it_batch_0, 2026-12-24).
+            late_start = opus_webm and 0.0 < chunks[0].pts < 0.5
+            if late_start:
+                chunk0_pts = self._opus_grid(chunks[0].pts, first_use)
         else:
-            chunk0_pts = chunks[0].pts
+            chunk0_pts = self._opus_grid(chunks[0].pts, first_use)
         prefix = round(tstart * self.sample_rate) - round(chunk0_pts * self.sample_rate)
 
         if self.debug:
@@ -193,8 +210,13 @@ class AudioDecoder:
                   f"chunk0.pts={chunks[0].pts:.6f} chunk0_pts_used={chunk0_pts:.6f} "
                   f"n_chunks={len(chunks)} total_samples={total_samples} prefix={prefix}", flush=True)
 
+        lead = 0
         if prefix < 0:
-            if self.debug:
+            if read_from_start and late_start:
+                # The crop begins inside the packet the rewind could not return: keep its timing
+                # with silence in place of those (at most 20) milliseconds.
+                lead = -prefix
+            elif self.debug:
                 print(f"    [trim] negative prefix {prefix}, clamping to 0", flush=True)
             prefix = 0
         # Unwrap humecodec Chunk (a torch.Tensor subclass) to its plain `_elem`
@@ -202,10 +224,26 @@ class AudioDecoder:
         # __torch_dispatch__ -> tree_map(unwrap, ...), which allocates ~14 cyclic
         # pytree objects per decode and feeds the GC-collection latency spikes.
         samples = torch.cat([getattr(c, "_elem", c) for c in chunks])
+        if lead:
+            samples = torch.cat([samples.new_zeros((lead,) + tuple(samples.shape[1:])), samples])
         if tend is not None:
             return samples[prefix : prefix + round(tend * self.sample_rate) - round(tstart * self.sample_rate)].mT
         else:
             return samples[prefix:].mT
+
+    def _opus_grid(self, pts, first_use):
+        """Opus in matroska/webm: the true start of the first chunk after a seek, from its pts.
+        Timestamps there are whole milliseconds, so the stamp is up to 1 ms late. Opus packets are
+        multiples of 2.5 ms and the stream starts one pre-skip (312 samples, 6.5 ms) before 0, so
+        packets start on a 2.5 ms grid shifted by that: snap to it (a packet at 14993.5 ms is stored
+        and stamped 14994). On the decoder's very first decode the pre-skip is dropped once more,
+        from whatever packet the seek landed on, and the chunk starts on the unshifted grid (packet
+        at 10013.5 is stored as 10014, plus 6.5 shows as 10021; the audio starts at 10020)."""
+        if not (self._in_matroska and self.metadata.codec == 'opus'):
+            return pts
+        skip = (getattr(self.metadata, 'initial_padding', None) or 312) / 48000.0
+        shift = 0.0 if first_use else (-skip) % 0.0025
+        return round((pts - shift) / 0.0025) * 0.0025 + shift
 
     def add_seek_points(self, positions, pts_seconds):
         """Seed the demuxer's seek index with precomputed (byte position, pts)

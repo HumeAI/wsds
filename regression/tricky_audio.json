@@ -1,7 +1,7 @@
 {
  "about": "Audio that has tripped the wsds reader or its seek indexes, found 2026-12-07..23 while moving balanced-500k / jazh-100k / local20-500k onto the delivery-index catalogue. Ids only: datasets live under /mnt/weka/data-wsds (root below); no credentials here.",
  "root": "/mnt/weka/data-wsds",
- "how_to_check": "For a case: ds = WSDataset(root + '/' + source); read [t_start, t_start+duration] of the segment `key` (segment keys end in _NNN; the episode key is the part before it and t_start is in episode time) at 16000 and 24000 Hz and at the native rate; compare with the same span cut from a decode of the whole file from the start (mono = mean over channels). off_ms = lag of the read against that reference. expect_off_ms is what a correct reader gives; null = known unexplained offset, see note. Method and raw numbers: data-ops experiments/2026-12-07-delivery-index-unify/rollout-2026-12-22/seek-accuracy (audit.py, truth.py, rebuild.py, rates.py).",
+ "how_to_check": "Run regression/run_tricky_audio.py on a compute node (read-only; exit status 1 when a read expected to be exact is not). It reads 2 s crops at several positions and rates through the reader and with no index, and places each in a decode from the start with a normalised, low-passed match. For a case: ds = WSDataset(root + '/' + source); read [t_start, t_start+duration] of the segment `key` (segment keys end in _NNN; the episode key is the part before it and t_start is in episode time) at 16000 and 24000 Hz and at the native rate; compare with the same span cut from a decode of the whole file from the start (mono = mean over channels). off_ms = lag of the read against that reference. expect_off_ms is what a correct reader gives; null = known unexplained offset, see note. Method and raw numbers: data-ops experiments/2026-12-07-delivery-index-unify/rollout-2026-12-22/seek-accuracy (audit.py, truth.py, rebuild.py, rates.py).",
  "cases": [
   {
    "category": "webm_21ms_early_with_or_without_index",
@@ -17,8 +17,8 @@
     "no_index_off_ms": -21.0,
     "indexed_corr": 1.0
    },
-   "expect_off_ms": null,
-   "note": "-21 ms against a decode from the start, same with and without the index; unexplained, not fixed",
+   "expect_off_ms": 0.0,
+   "note": "Resolved 2026-12-24: not this crop but the reference was wrong. Opus in webm: the reader's decode from the start was 20.5 ms off (first packet has pts -7 ms, the rewind to 0 landed on the second), so every crop starting before 5 s was wrong and crops from 5 s on were right to within webm's 1 ms timestamps. Fixed in wsds audio_codec (count from the first chunk's pts, snapped to the 2.5 ms Opus grid); 8 webm files of this batch then exact against PyAV at 7 positions, native and 16 kHz.",
    "rebuild_2026_12_22": {
     "stored_row_off_ms": -21.0,
     "rebuilt_row_off_ms": -21.0,
@@ -889,7 +889,7 @@
     "indexed_corr": 0.999
    },
    "expect_off_ms": 0.0,
-   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start"
+   "note": "indexed and no-index 2 s reads differed sample for sample in the audit, both are in the right place against a decode from the start 2026-12-24: at 16 kHz the 119.57 s crop correlates only 0.68-0.76 with the reference though it is exact at the native rate (content near Nyquist, read 0.02 ms off); the runner low-passes before matching for this reason."
   },
   {
    "category": "flagged_by_audit_but_exact",
@@ -1708,7 +1708,8 @@
    "candidate_keys": [
     "/b30c6ba43e93257e_020",
     "/021f1d7794cd374f_832"
-   ]
+   ],
+   "resolved_2026_12_24": "Matching artefact. With a normalised match both candidate files read exactly at 3.0, 17.3 and 61.7 s at every rate, with and without the index."
   }
  ],
  "audit_not_identical": {
@@ -6479,6 +6480,20 @@
     "reads": 72,
     "not_exact": {}
    }
+  ]
+ },
+ "webm_opus_files_2026_12_24": {
+  "note": "Opus-in-webm files used to find and check the start-of-stream fix (see the webm case). All in one batch.",
+  "source": "delivery-index/delivery-06242026/it_batch_0/source",
+  "keys": [
+   "5c245242-c718-40ae-8be2-1ad6618d7797",
+   "7d4bc885-5c09-456e-8919-2203f3968349",
+   "590982af-c382-4cd6-bd6c-8add64d24d85",
+   "83e38833-dcd8-41a5-bbf0-1d481d9e9a2a",
+   "b85137fa-5d00-49a1-8edd-798ee1100bca",
+   "348d8595-12d6-45da-82d8-c63e0683c518",
+   "83c12900-b8be-47d4-b19c-aae4d1fb3dd3",
+   "ad60ae1d-f6fd-4ab2-967f-7187766da47a"
   ]
  }
 }

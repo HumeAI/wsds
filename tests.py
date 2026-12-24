@@ -1144,5 +1144,113 @@ class SampleClockResampledReadTest(unittest.TestCase):
         self.assertAlmostEqual(self._read(0.0, 44100), 10.0, delta=1e-3)
 
 
+class WebmOpusStartTest(unittest.TestCase):
+    """Opus in webm against the signal that was encoded, not against the reader's own decode from the
+    start: that decode was itself 20.5 ms early (the stream's first packet has a negative pts, so the
+    rewind to 0 lands on the second one), which made every crop starting before 5 s early and hid it
+    from tests that compare a seek with a read from the start (2026-12-24). After a seek the chunk is
+    stamped up to 1 ms late on webm's millisecond timestamps; snapping to the Opus packet grid makes
+    both kinds of read exact."""
+
+    SR = 48000
+
+    @classmethod
+    def setUpClass(cls):
+        import numpy as np
+        import torch
+
+        from wsds.audio_codec import encode_audio
+
+        t = np.arange(int(cls.SR * 30.0)) / cls.SR
+        cls.sig = 0.5 * np.sin(2 * np.pi * (200 + 30 * t) * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.1 * t))
+        x = torch.tensor(cls.sig, dtype=torch.float32)[None]
+        x.sample_rate = cls.SR
+        try:
+            cls.blob = encode_audio(x, format="webm")
+        except Exception:
+            cls.blob = None
+
+    def _episode(self):
+        import io
+
+        from wsds.ws_audio import WSAudioEpisode
+
+        return WSAudioEpisode(io.BytesIO(self.blob))
+
+    def _off_ms(self, t, episode=None):
+        import numpy as np
+
+        seg = (episode or self._episode()).read_segment(t, t + 2).numpy().astype(np.float64).mean(0)
+        self.assertEqual(len(seg), 2 * self.SR)
+        lead = self.SR // 10  # match on the crop past its first 100 ms: a crop at 0 may begin with silence
+        a0 = max(0, int((t - 0.1) * self.SR))
+        w = self.sig[a0 : a0 + len(seg) + int(0.2 * self.SR)]
+        k = int(np.argmax(np.correlate(w, seg[lead:], "valid"))) - lead
+        return 1000.0 * ((a0 + k) / self.SR - t)
+
+    def test_crops_before_and_after_5_s_start_where_asked(self):
+        if self.blob is None:
+            self.skipTest("no webm/opus encoder in this build")
+        for t in (1.0, 3.0, 4.9, 5.0, 12.34, 20.0):  # below 5 s the reader decodes from the start
+            self.assertAlmostEqual(self._off_ms(t), 0.0, delta=0.1, msg=f"t={t}")
+
+    def test_one_decoder_read_in_any_order_stays_exact(self):
+        # The decoder drops the pre-skip only on its very first decode, and only a decoder that has
+        # not been used can still reach the stream's first packet: the answer must not depend on it.
+        if self.blob is None:
+            self.skipTest("no webm/opus encoder in this build")
+        for order in ((12.34, 20.0, 1.0, 5.0, 0.0, 12.34), (0.0, 12.34, 1.0, 0.0), (1.0, 0.0, 7.7), (5.0, 4.9, 0.0)):
+            ep = self._episode()
+            for t in order:
+                self.assertAlmostEqual(self._off_ms(t, ep), 0.0, delta=0.1, msg=f"order={order} t={t}")
+
+    def test_a_fresh_read_from_0_has_the_first_packet(self):
+        import numpy as np
+
+        if self.blob is None:
+            self.skipTest("no webm/opus encoder in this build")
+        seg = self._episode().read_segment(0, 0.02).numpy()
+        self.assertGreater(float(np.abs(seg).max()), 0.01)  # audio, not the silence a rewound decoder has to give
+
+
+class TrickyAudioRunnerTest(unittest.TestCase):
+    """regression/run_tricky_audio.py reads real files on a compute node; here only its parts that need
+    no data: the manifest parses into work items and `locate` reports a known shift."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "regression")
+        spec = importlib.util.spec_from_file_location("run_tricky_audio", os.path.join(here, "run_tricky_audio.py"))
+        cls.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.mod)
+        with open(os.path.join(here, "tricky_audio.json")) as f:
+            cls.manifest = json.load(f)
+
+    def test_every_manifest_entry_becomes_a_work_item(self):
+        items = self.mod.items_from(self.manifest, {"cases", "unexplained", "mp4", "labels"})
+        self.assertGreaterEqual(len(items), 300)
+        for it in items:
+            self.assertTrue(it["key"] and it["times"] and it["expect"], it)
+
+    def test_locate_reports_a_late_read_and_an_exact_one(self):
+        import numpy as np
+
+        sr = 16000
+        rng = np.random.default_rng(0)
+        ref = rng.standard_normal(sr * 20) * np.linspace(0.1, 3.0, sr * 20)  # loudness rises: raw correlation would drift
+        self.assertEqual(self.mod.locate(ref, ref[5 * sr : 7 * sr], 5.0, sr)["off_ms"], 0.0)
+        self.assertEqual(self.mod.locate(ref, ref[5 * sr + 368 : 7 * sr + 368], 5.0, sr)["off_ms"], 23.0)
+
+    def test_locate_calls_repeating_content_exact_and_silence_silent(self):
+        import numpy as np
+
+        sr = 16000
+        tone = np.sin(np.arange(sr * 20) * 2 * np.pi * 100 / sr)
+        self.assertEqual(self.mod.locate(tone, tone[5 * sr : 7 * sr], 5.0, sr)["off_ms"], 0.0)
+        self.assertTrue(self.mod.locate(tone, np.zeros(2 * sr), 5.0, sr)["silent"])
+
+
 if __name__ == "__main__":
     unittest.main()
